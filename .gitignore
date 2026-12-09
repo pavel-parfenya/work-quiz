@@ -1,0 +1,11 @@
+/data/
+node_modules/
+.env*
+!/.env.example
+.DS_Store
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+.idea/
+skills/

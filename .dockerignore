@@ -1,0 +1,12 @@
+*
+!Dockerfile
+!package.json
+!package-lock.json
+!/admin.js
+!/game.js
+!/http-error.js
+!/media.js
+!/questions.js
+!/server.js
+!public/
+!src/

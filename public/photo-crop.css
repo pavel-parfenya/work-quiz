@@ -1,0 +1,46 @@
+.rt-DialogScrollPadding:has(.photo-crop-dialog) { padding: 8px; }
+.photo-crop-dialog.rt-DialogContent {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: clamp(7px, 1.6dvh, 14px);
+  width: min(94vw, 600px);
+  height: min(calc(var(--viewport-height, 100dvh) - 16px), 620px);
+  padding: clamp(10px, 2.5vw, 20px);
+  overflow: hidden;
+}
+.photo-crop-dialog .rt-DialogTitle { margin-bottom: 4px; }
+.photo-crop-stage {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  border-radius: 9px;
+  background-color: var(--night);
+}
+.photo-crop-stage canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  outline-offset: -3px;
+  cursor: grab;
+  touch-action: none;
+}
+.photo-crop-stage canvas:active { cursor: grabbing; }
+.photo-crop-stage .avatar-crop { border-radius: 50%; }
+.photo-crop-controls {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+.photo-crop-controls label { display: grid; gap: 4px; }
+.photo-crop-controls label:first-child { flex: 1; min-width: 0; }
+.photo-crop-controls input { width: 100%; margin: 0; min-height: 32px; accent-color: var(--accent); }
+.photo-crop-controls select {
+  min-height: 32px;
+  padding-inline: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--surface-raised);
+  color: var(--ink);
+}
+.photo-crop-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.photo-crop-actions .rt-Button { cursor: pointer; }

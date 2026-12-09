@@ -1,0 +1,149 @@
+:root {
+  color-scheme: dark;
+  --night: #130b20;
+  --surface: #20162d;
+  --surface-raised: #2d223c;
+  --line: #6a4e86;
+  --ink: #fff1de;
+  --muted: #d6c6df;
+  --accent: #bd8bff;
+  --gold: #ffba59;
+  --frost: linear-gradient(140deg, #281b38, var(--surface) 52%, #1b1228);
+  --panel-shadow: 0 16px 40px #09041255;
+  --page-grid: linear-gradient(#ac78f012 1px, transparent 1px), linear-gradient(90deg, #ac78f012 1px, transparent 1px);
+  --gold-button: linear-gradient(#fdb553, #f8a741);
+  font-family: "Geist", "Inter", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--night);
+}
+
+#root, .quiz-root { display: contents; }
+.radix-themes { --default-font-family: "Geist", "Inter", "Segoe UI", system-ui, sans-serif; }
+.quiz-root.radix-themes { font: inherit; color: inherit; }
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  isolation: isolate;
+  margin: 0;
+  background-color: var(--scene-color, var(--night));
+  background-image: radial-gradient(ellipse at 24% 0%, #271736b3, transparent 66%);
+}
+.site-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .46;
+  filter: brightness(.67);
+  pointer-events: none;
+}
+body:has(.gift-race, .game-event) { background-image: radial-gradient(ellipse at top, #302044, var(--night) 72%); }
+body:has(.gift-race, .game-event) .site-scene { display: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.site-header { background: #160e23f5; color: var(--ink); border-bottom: 1px solid var(--line); }
+.header-inner {
+  max-width: 1360px;
+  min-height: 60px;
+  padding: 6px 32px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.identity, .form-header-actions { display: flex; align-items: center; gap: 16px; }
+.identity-logo { display: block; flex: none; width: 126px; height: auto; }
+.identity > span { border-left: 1px solid var(--accent); padding-left: 16px; color: var(--muted); line-height: 1.25; }
+.form-header .header-inner { max-width: 1376px; min-height: 81px; padding-inline: 52px 16px; }
+.form-header .identity { gap: clamp(16px, 2vw, 30px); }
+.form-header .identity-logo { width: 158px; }
+.form-header .identity > span { padding-left: clamp(16px, 2vw, 30px); font-size: 1.45rem; }
+.quiz-year {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 20px;
+  border: 1px solid #9c6840;
+  border-radius: 999px;
+  background: #37222570;
+  color: var(--gold);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.quiz-year > span { font-size: 1.8rem; line-height: 1; }
+time { white-space: nowrap; font-size: .875rem; }
+.site-links { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+:is(.site-header, .race-footer) .rt-Button { background: var(--surface-raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+:is(.site-header, .race-footer) .rt-Button:hover { background: #403052; }
+
+main { width: 100%; min-height: 0; margin: 0 auto; padding: 12px 32px 15px; }
+.rt-Card:is(.panel, .question-editor, .question-card) {
+  border-radius: 22px;
+  background: var(--frost);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line), var(--panel-shadow);
+}
+.rt-Card:is(.panel, .question-editor, .question-card)::before,
+.rt-Card:is(.panel, .question-editor, .question-card)::after { display: none; }
+.rt-DialogContent:where(:not(.preview-dialog)), .rt-AlertDialogContent {
+  border-radius: 18px;
+  background: var(--frost);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line), var(--panel-shadow);
+}
+.panel { padding: clamp(14px, 2.4vw, 24px); }
+:is(.rt-TextFieldRoot, .rt-TextAreaRoot).rt-variant-surface {
+  --text-field-border-radius: 10px;
+  border-radius: 10px;
+  background-color: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+}
+:is(.rt-TextFieldRoot, .rt-TextAreaRoot).rt-variant-surface:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+:is(.rt-TextFieldInput, .rt-TextAreaInput)::placeholder { color: var(--muted); opacity: 1; }
+fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+legend { padding: 0; font-size: .9375rem; font-weight: 700; }
+.rt-Button:is(.upload-control, .player-photo-button, .remove-player-photo, .organizer-trigger, .game-submit) {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.rt-Button:where(:not(:disabled)), .rt-IconButton:where(:not(:disabled)) { cursor: pointer; }
+:is(.rt-Button, .rt-IconButton):where(:not(.rt-variant-ghost, [data-radius="full"])) { border-radius: 10px; }
+.rt-Button.rt-variant-solid:where(:not(:disabled, [data-disabled])):where([data-accent-color=""], :not([data-accent-color])) {
+  background: var(--gold-button);
+  box-shadow: inset 0 1px #fff3bd9e, inset 0 0 0 1px #ffbd62;
+  color: var(--night);
+  font-weight: 750;
+}
+.rt-Button.rt-variant-solid:where(:not(:disabled, [data-disabled])):where([data-accent-color=""], :not([data-accent-color])):hover { background: #ffc571; }
+.form-error { margin: 7px 0 0; overflow-wrap: anywhere; }
+.form-error .rt-CalloutText { margin: 0; }
+.success h2 { margin: 9px 0 6px; }
+.success p { margin: 0 0 14px; color: var(--muted); }
+.success-mark.rt-Badge { height: 28px; min-width: 28px; justify-content: center; font-size: 1rem; }
+
+@media (max-width: 760px) {
+  .site-scene { object-position: 22% center; }
+  .header-inner, .form-header .header-inner { min-height: 55px; padding-inline: 16px; }
+  .form-header .identity, .identity, .form-header-actions { gap: 9px; }
+  :is(.form-header, .site-header) .identity-logo { width: 108px; }
+  .form-header .identity > span { padding-left: 9px; font-size: .875rem; }
+  .quiz-year { gap: 5px; font-size: .875rem; padding: 5px 9px; }
+  .quiz-year > span { font-size: 1rem; }
+  main { padding-inline: 12px; }
+}
+@media (max-width: 540px) {
+  .form-header .header-inner:has(.site-links) .identity > span,
+  .form-header-actions:has(.site-links) .quiz-year { display: none; }
+  .site-links { gap: 5px; }
+  .site-links .rt-Button { padding-inline: 8px; font-size: .76rem; }
+}

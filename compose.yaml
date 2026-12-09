@@ -1,0 +1,21 @@
+name: work-quiz
+
+services:
+  quiz:
+    build: .
+    init: true
+    restart: unless-stopped
+    logging:
+      driver: local
+    environment:
+      QUIZ_PUBLIC_URL: ${QUIZ_PUBLIC_URL:?set QUIZ_PUBLIC_URL in .env}
+      QUIZ_ADMIN_USERNAME: ${QUIZ_ADMIN_USERNAME:?set QUIZ_ADMIN_USERNAME in .env}
+      QUIZ_ADMIN_PASSWORD: ${QUIZ_ADMIN_PASSWORD:?set QUIZ_ADMIN_PASSWORD in .env}
+      QUIZ_HOST_CODE: ${QUIZ_HOST_CODE:?set QUIZ_HOST_CODE in .env}
+    ports:
+      - "127.0.0.1:${QUIZ_HTTP_PORT:-3000}:3000"
+    volumes:
+      - quiz-data:/app/data
+
+volumes:
+  quiz-data:

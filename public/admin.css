@@ -1,0 +1,96 @@
+html:has(body.admin-page) { overflow: visible; }
+body.admin-page {
+  display: block;
+  min-height: 100svh;
+  height: auto;
+  overflow: visible;
+}
+.admin-main {
+  display: grid;
+  gap: 20px;
+  max-width: 1360px;
+  padding-block: clamp(24px, 5vw, 64px);
+}
+.admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-main h1 { color: var(--ink); letter-spacing: -.035em; }
+.admin-toolbar > .rt-Heading { font-size: clamp(1.75rem, 3.2vw, 2.5rem); }
+.admin-main > [role="status"] { color: var(--muted); }
+.admin-reset-notice {
+  flex-basis: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--green-a6);
+  border-radius: 10px;
+  background: var(--green-a3);
+  color: var(--green-11);
+}
+.admin-activation.rt-Card { padding: 12px clamp(14px, 2vw, 24px); }
+.admin-activation-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.admin-activation-status { display: block; margin-top: 2px; color: var(--muted); }
+.admin-login {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 480px);
+  justify-self: center;
+  margin-block-start: clamp(8px, 3vw, 48px);
+  padding: clamp(20px, 4vw, 38px);
+}
+.admin-login h1 { font-size: clamp(1.625rem, 3vw, 2.125rem); line-height: 1.15; }
+.admin-login-field { display: grid; gap: 8px; }
+.admin-login :is(.rt-TextFieldRoot, .rt-Button) { min-height: 44px; }
+.admin-login .rt-Button { margin-top: 4px; }
+.admin-table-panel.rt-Card { padding: 0; overflow-x: auto; }
+.admin-questions {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--ink);
+  font-size: .9375rem;
+  text-align: left;
+}
+.admin-questions :is(th, td) { padding: 13px 15px; }
+.admin-questions thead { border-bottom: 1px solid var(--line); background: var(--surface-raised); color: var(--muted); }
+.admin-questions tbody tr + tr { border-top: 1px solid var(--line); }
+.admin-questions tbody tr:is(:hover, :focus-within) { background: var(--violet-a3); }
+.admin-questions tbody th { width: 52%; font-weight: 600; overflow-wrap: anywhere; }
+.admin-questions tbody td:nth-child(3) { min-width: 100px; overflow-wrap: anywhere; }
+.admin-questions time { white-space: normal; }
+.admin-questions a, .admin-back { color: var(--accent); text-underline-offset: .2em; }
+.admin-questions a { display: block; padding-block: 4px; }
+.admin-questions a:hover, .admin-back:hover { color: var(--ink); }
+.admin-questions :is(th, td):last-child { text-align: end; }
+.admin-questions :is(th, .rt-Button):last-child { white-space: nowrap; }
+.admin-empty { padding: 22px; color: var(--muted); }
+.admin-delete, .admin-reset { max-width: min(94vw, 420px); }
+.admin-delete .rt-AlertDialogDescription { max-height: 35svh; overflow: auto; overflow-wrap: anywhere; }
+.admin-back { justify-self: start; font-size: .9375rem; font-weight: 650; }
+.admin-detail {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  width: min(100%, 850px);
+}
+.admin-detail :is(h1, .admin-answer) { overflow-wrap: anywhere; white-space: pre-wrap; }
+.admin-question-meta { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 0; }
+.admin-question-meta dt { color: var(--muted); font-size: .8125rem; }
+.admin-question-meta dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.admin-detail :is(img, video) { display: block; max-width: 100%; max-height: 440px; border-radius: 12px; object-fit: contain; }
+.admin-detail video { width: min(100%, 640px); aspect-ratio: 16 / 9; background: var(--night); }
+.admin-answers { display: grid; gap: 10px; width: 100%; border-top: 1px solid var(--line); padding-top: 16px; }
+.admin-answers ol { margin: 0; padding-inline-start: 26px; }
+.admin-answers li + li { margin-top: 8px; }
+.admin-answer { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); }
+.admin-answer-content { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.admin-answer img { max-height: 210px; }
+
+@media (max-width: 640px) {
+  .admin-questions :is(th, td) { padding: 8px; }
+  .admin-questions .admin-metadata { display: none; }
+  .admin-questions a { display: flex; align-items: center; min-height: 44px; }
+  .admin-questions .rt-Button { min-height: 44px; margin: 0; }
+}
