@@ -2,13 +2,15 @@
 
 import { Button, Card, Dialog, Heading, RadioCards, Text, TextField } from '@radix-ui/themes';
 import { defaultMascot, featuredMascots, mascots, mascotUrl } from '@work-quiz/shared';
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { FileButton } from '@/components/common/FileButton';
 import { PhotoCropDialog, type PhotoCropSource } from '@/components/common/PhotoCropDialog';
 import { PlayerAvatar } from '@/components/common/PlayerAvatar';
 import { useObjectUrl } from '@/hooks/use-object-url';
 import { maxAvatarSourceBytes } from '@/lib/photo-crop';
+
+const MOBILE_MASCOT_COUNT = 3;
 
 export interface JoinFormProps {
   pending: boolean;
@@ -18,15 +20,28 @@ export interface JoinFormProps {
 export function JoinForm({ pending, submit }: JoinFormProps) {
   const [name, setName] = useState('');
   const [mascot, setMascot] = useState<string>(defaultMascot);
+  const [compactChoices, setCompactChoices] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoSource, setPhotoSource] = useState<PhotoCropSource | null>(null);
   const [photoError, setPhotoError] = useState('');
   const [error, setError] = useState('');
   const avatarInput = useRef<HTMLInputElement | null>(null);
   const photoUrl = useObjectUrl(photo);
-  const choices = featuredMascots.includes(mascot)
-    ? featuredMascots
-    : [...featuredMascots.slice(0, -1), mascot];
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 680px)');
+    const update = () => setCompactChoices(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  const baseChoices = compactChoices
+    ? featuredMascots.slice(0, MOBILE_MASCOT_COUNT)
+    : featuredMascots;
+  const choices = baseChoices.includes(mascot)
+    ? baseChoices
+    : [...baseChoices.slice(0, -1), mascot];
 
   function pick(event: ChangeEvent<HTMLInputElement>): void {
     const input = event.currentTarget;
@@ -76,9 +91,6 @@ export function JoinForm({ pending, submit }: JoinFormProps) {
             <Heading as="h1" size="8">
               Вход в игру
             </Heading>
-            <Text as="p" className="join-description">
-              Создай свой профиль, чтобы играть в квиз
-            </Text>
           </div>
           <img
             className="join-art"

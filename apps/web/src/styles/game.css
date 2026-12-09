@@ -125,10 +125,10 @@
   padding: clamp(10px, 2.3dvh, 30px) clamp(12px, 2.8vw, 46px);
 }
 #join-panel.rt-Card {
-  --join-padding: clamp(16px, 3.8vw, 62px);
-  --join-padding-block: clamp(16px, 4.7dvh, 46px);
-  --join-avatar: clamp(112px, min(15.4vw, 24.7dvh), 250px);
-  --join-gap: clamp(8px, 1.15vw, 19px);
+  --join-padding: clamp(14px, 3vw, 48px);
+  --join-padding-block: clamp(14px, 3.2dvh, 34px);
+  --join-avatar: clamp(96px, min(13vw, 20dvh), 190px);
+  --join-gap: clamp(8px, 1.1vw, 16px);
   --join-tile-line: #604780;
   --join-violet: #c181fc;
   min-width: 0;
@@ -138,7 +138,7 @@
   overflow: auto;
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
-  border-radius: clamp(26px, 4vw, 68px);
+  border-radius: clamp(20px, 3vw, 48px);
   background:
     radial-gradient(ellipse at 82% 4%, #4a326869, transparent 50%),
     radial-gradient(ellipse at 0% 100%, #3c265e85, transparent 52%),
@@ -149,16 +149,17 @@
   position: relative;
   isolation: isolate;
   display: flex;
-  align-items: flex-start;
-  gap: clamp(12px, 1.75vw, 30px);
-  min-height: clamp(105px, 18.5dvh, 178px);
+  align-items: center;
+  gap: clamp(10px, 1.5vw, 24px);
+  min-height: clamp(64px, 11dvh, 116px);
+  margin-bottom: clamp(8px, 1.6dvh, 16px);
 }
 .join-heading > div { max-width: 64%; }
 .join-heading-icon {
   display: grid;
   flex: none;
   place-items: center;
-  width: clamp(53px, 6.7vw, 110px);
+  width: clamp(42px, 5vw, 76px);
   aspect-ratio: 1;
   border-radius: 30%;
   background: linear-gradient(145deg, #4a356a, #3b2b58);
@@ -167,42 +168,35 @@
 .join-heading-icon > svg { width: 62%; height: auto; }
 .join-heading h1 {
   margin: 0;
-  font-size: clamp(2rem, 3.55vw, 3.625rem);
+  font-size: clamp(1.5rem, 3vw, 2.85rem);
   font-weight: 770;
   line-height: 1.08;
   letter-spacing: -.025em;
-}
-.join-description {
-  margin: .25em 0 0;
-  color: var(--muted);
-  font-size: clamp(1.05rem, 1.9vw, 1.95rem);
-  line-height: 1.3;
-  text-wrap: pretty;
 }
 .join-art {
   position: absolute;
   inset: auto -1% 0 auto;
   z-index: -1;
-  width: min(45%, 640px);
+  width: min(38%, 480px);
   height: calc(100% + var(--join-padding-block));
   object-fit: contain;
   object-position: right bottom;
   pointer-events: none;
 }
-#join-form { display: grid; gap: clamp(16px, 3.3dvh, 32px); }
+#join-form { display: grid; gap: clamp(12px, 2.4dvh, 24px); }
 .join-name {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: clamp(12px, 2.25vw, 38px);
-  min-height: clamp(70px, 12.6dvh, 121px);
-  padding: clamp(9px, 1.25vw, 22px) clamp(13px, 2.45vw, 41px);
+  gap: clamp(10px, 2vw, 30px);
+  min-height: clamp(58px, 9.5dvh, 92px);
+  padding: clamp(8px, 1vw, 16px) clamp(12px, 2vw, 32px);
   border: 2px solid #9970c9;
-  border-radius: clamp(15px, 1.65vw, 28px);
+  border-radius: clamp(14px, 1.5vw, 24px);
   background: linear-gradient(150deg, #392b50, #312744);
 }
-.join-field-icon { width: clamp(25px, 3vw, 48px); height: auto; color: var(--muted); }
-.join-name label { display: block; font-size: clamp(1rem, 1.55vw, 1.55rem); font-weight: 650; }
+.join-field-icon { width: clamp(22px, 2.6vw, 40px); height: auto; color: var(--muted); }
+.join-name label { display: block; font-size: clamp(.9rem, 1.3vw, 1.3rem); font-weight: 650; }
 .join-name .join-input.rt-TextFieldRoot {
   --text-field-padding: 0px;
   height: auto;
@@ -211,18 +205,18 @@
   background: transparent;
   box-shadow: none;
   outline: none;
-  font-size: clamp(1rem, 1.78vw, 1.8rem);
+  font-size: clamp(.95rem, 1.5vw, 1.45rem);
   line-height: 1.35;
 }
 .join-input .rt-TextFieldInput { padding: .12em 0; }
 .organizer-code { margin-top: 5px; }
-.player-photo-field { padding-inline-start: clamp(0px, .7vw, 12px); }
-.player-photo-field legend { font-size: clamp(1rem, 1.9vw, 1.9rem); font-weight: 650; }
+.player-photo-field { padding-inline-start: clamp(0px, .6vw, 10px); }
+.player-photo-field legend { font-size: clamp(.95rem, 1.5vw, 1.5rem); font-weight: 650; }
 .player-photo-row {
   display: grid;
   grid-template-columns: var(--join-avatar) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(18px, 4.9vw, 84px);
+  gap: clamp(14px, 3.6vw, 60px);
   margin-block-start: 4px;
 }
 .join-avatar { position: relative; }
@@ -238,8 +232,8 @@
 .join-avatar .player-photo-button.rt-Button {
   position: absolute;
   inset: auto -3% 3% auto;
-  width: clamp(44px, 5.4vw, 88px);
-  height: clamp(44px, 5.4vw, 88px);
+  width: clamp(38px, 4.4vw, 70px);
+  height: clamp(38px, 4.4vw, 70px);
   padding: 0;
   border-radius: 50%;
   background: #523a73;
@@ -250,7 +244,7 @@
 .player-photo-button > svg { width: 51%; height: auto; }
 .player-photo-button:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 .player-photo-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.remove-player-photo.rt-Button { min-height: 44px; margin-top: 6px; }
+.remove-player-photo.rt-Button { min-height: 36px; margin-top: 6px; }
 .join-choices {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(44px, 10.1%);
@@ -266,7 +260,7 @@
   min-width: 0;
   min-height: 44px;
   border: 2px solid var(--join-tile-line);
-  border-radius: clamp(11px, 1.7vw, 28px);
+  border-radius: clamp(11px, 1.5vw, 24px);
   background: linear-gradient(145deg, #352848, #322640);
 }
 .join-mascots .rt-RadioCardsItem {
@@ -283,14 +277,14 @@
 .join-mascots input[aria-hidden="true"] { inset-block-start: 0; }
 .join-mascots .rt-RadioCardsItem[data-state="checked"] {
   border-color: var(--join-violet);
-  box-shadow: inset 0 0 0 clamp(1px, .27vw, 5px) var(--join-violet), 0 0 15px #ae62ed25;
+  box-shadow: inset 0 0 0 clamp(1px, .27vw, 4px) var(--join-violet), 0 0 15px #ae62ed25;
 }
 .join-check {
   position: absolute;
   inset: -5% -5% auto auto;
   display: none;
   place-items: center;
-  width: clamp(19px, 2.7vw, 44px);
+  width: clamp(17px, 2.2vw, 36px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--join-violet);
@@ -305,7 +299,7 @@
   color: var(--muted);
   box-shadow: none;
 }
-.join-more > svg { width: 46%; max-width: 44px; height: auto; }
+.join-more > svg { width: 46%; max-width: 40px; height: auto; }
 .join-mascots .rt-RadioCardsItem:hover,
 .join-choices .join-more.rt-Button:hover { border-color: var(--join-violet); }
 :is(.join-mascots .rt-RadioCardsItem, .join-choices .join-more.rt-Button):focus-visible {
@@ -314,10 +308,10 @@
 }
 #join-form .game-submit.rt-Button {
   gap: .65em;
-  min-height: clamp(54px, 11.5dvh, 109px);
+  min-height: clamp(48px, 8.5dvh, 80px);
   margin: 0;
-  border-radius: clamp(14px, 1.85vw, 31px);
-  font-size: clamp(1.15rem, 2.45vw, 2.5rem);
+  border-radius: clamp(14px, 1.6vw, 24px);
+  font-size: clamp(1.05rem, 2vw, 1.95rem);
   font-weight: 800;
 }
 #join-form .game-submit.rt-Button:not(:disabled) {
@@ -329,50 +323,58 @@
 #join-form .form-error { margin: 0; }
 
 @media (max-width: 920px) {
-  .player-photo-row { gap: clamp(16px, 3vw, 28px); }
+  .player-photo-row { gap: clamp(12px, 2.6vw, 24px); }
 }
 @media (max-width: 680px) {
-  #join-panel.rt-Card { --join-avatar: 108px; margin-block: 0 auto; }
-  .join-heading { min-height: 0; padding-block-end: 57px; }
-  .join-heading > div { max-width: none; }
-  .join-art { width: 56%; height: 80px; }
-  .join-name { min-height: 76px; }
-  #join-form { gap: 18px; }
-  #join-form .game-submit.rt-Button { min-height: 56px; }
-  .join-choices { align-items: center; }
-  .join-mascots.rt-RadioCardsRoot { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .join-choices .join-more.rt-Button { height: auto; aspect-ratio: 1; }
-}
-@media (max-width: 430px) {
-  #join-panel.rt-Card { --join-padding-block: 18px; }
-  .player-photo-row { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 7px; }
-  .join-avatar { justify-self: center; width: var(--join-avatar); }
-  .join-choices { grid-template-columns: minmax(0, 1fr) minmax(44px, 16%); }
+  #join-panel.rt-Card {
+    --join-padding: 14px;
+    --join-padding-block: 14px;
+    --join-avatar: 76px;
+    --join-gap: 6px;
+    margin-block: auto;
+  }
+  .join-heading { min-height: 48px; margin-bottom: 10px; gap: 10px; }
+  .join-heading > div { max-width: 62%; }
+  .join-heading-icon { width: 40px; }
+  .join-heading h1 { font-size: 1.45rem; }
+  .join-art { width: 38%; height: 58px; }
+  .join-name { min-height: 54px; gap: 10px; padding: 8px 12px; }
+  .join-field-icon { width: 22px; }
+  #join-form { gap: 12px; }
+  #join-form .game-submit.rt-Button { min-height: 48px; font-size: 1.05rem; }
+  .player-photo-row { gap: 12px; }
+  .join-avatar .player-photo-button.rt-Button { width: 34px; height: 34px; }
+  .join-choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    max-width: 234px;
+  }
+  .join-mascots.rt-RadioCardsRoot {
+    grid-column: span 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .join-mascots .rt-RadioCardsItem:nth-child(n + 4) { display: none; }
+  .join-mascots .rt-RadioCardsItem,
+  .join-choices .join-more.rt-Button {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 11px;
+  }
+  .join-check { width: 17px; }
 }
 @media (max-width: 350px) {
-  #join-panel.rt-Card { --join-avatar: 82px; }
+  #join-panel.rt-Card { --join-padding: 12px; --join-avatar: 64px; }
   .join-name { gap: 8px; padding-inline: 8px; }
   .join-field-icon { width: 20px; }
-  .player-photo-row {
-    grid-template-areas: "profile options" "all options";
-    grid-template-columns: var(--join-avatar) minmax(0, 1fr);
-    gap: 5px 13px;
-  }
-  .join-avatar { grid-area: profile; }
-  .join-choices { display: contents; }
-  .join-mascots.rt-RadioCardsRoot { grid-area: options; }
-  .join-choices .join-more.rt-Button { grid-area: all; aspect-ratio: auto; }
+  .player-photo-row { gap: 8px; }
+  .join-avatar .player-photo-button.rt-Button { width: 30px; height: 30px; }
+  .join-mascots .rt-RadioCardsItem,
+  .join-choices .join-more.rt-Button { min-height: 40px; }
 }
-.short-height #join-panel.rt-Card { --join-avatar: 92px; }
-.short-height .join-heading { min-height: 80px; }
-.short-height #join-form { gap: 13px; }
-@media (min-width: 560px) and (max-width: 680px) {
-  .short-height .join-heading { padding-block-end: 0; }
-  .short-height .join-art { width: 34%; }
-  .short-height .join-heading > div { max-width: 58%; }
-  .short-height .join-description { font-size: .9rem; }
-  .short-height .join-mascots.rt-RadioCardsRoot { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-}
+.short-height #join-panel.rt-Card { --join-avatar: 84px; --join-padding-block: 12px; }
+.short-height .join-heading { min-height: 52px; }
+.short-height #join-form { gap: 10px; }
 
 .mascot-dialog.rt-DialogContent {
   display: grid;
