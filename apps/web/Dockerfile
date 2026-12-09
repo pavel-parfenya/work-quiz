@@ -16,7 +16,7 @@ RUN npm run build:shared && npm run build:web
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
-ENV HOSTNAME=0.0.0.0
+ENV HOST=0.0.0.0
 ENV PORT=3333
 ENV API_INTERNAL_URL=http://api:4444
 
