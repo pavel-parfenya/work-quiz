@@ -9,6 +9,7 @@ import { useFit } from '@/hooks/use-fit';
 import type { PreviewRevealResponse } from '@/hooks/use-preview';
 import type { ImageSourceResolver } from '@/hooks/use-round-images';
 import { useSeconds } from '@/hooks/use-seconds';
+import { pluralizeCorrectAnswers } from '@/lib/correct-answers';
 import type { GameSnapshot } from '@/lib/game-clock';
 import { measureRound, type RoundPage } from '@/lib/measure-round';
 import { preparePhotoAnswer } from '@/lib/photo-crop';
@@ -80,25 +81,37 @@ export function RoundView({
   const currentPage = pages[page] ?? pages[0];
   const { text, visual, choices = [], title } = currentPage;
 
+  const multipleCount =
+    !answerMode && round.multiple
+      ? (round.correctCount ??
+        (round.correct && round.correct.length > 1 ? round.correct.length : null))
+      : null;
+  const multipleLabel = multipleCount ? pluralizeCorrectAnswers(multipleCount) : null;
+
   const revealHint =
     answerMode === 'photo' && !round.referencePhoto
       ? 'Приём фотоответов завершён'
       : answerMode
         ? 'Правильный ответ'
-        : 'Правильные ответы';
+        : multipleCount
+          ? `Правильные ответы (${multipleCount})`
+          : 'Правильные ответы';
   const answerHint =
     answerMode === 'photo'
       ? 'Ответь фотографией'
       : answerMode === 'text'
         ? 'Ответь текстом'
-        : round.multiple
-          ? 'Выберите все подходящие варианты'
-          : 'Выберите один вариант';
+        : multipleLabel
+          ? `Выберите ${multipleLabel}`
+          : round.multiple
+            ? 'Выберите все подходящие варианты'
+            : 'Выберите один вариант';
   const hint = revealed
     ? revealHint
     : !screen && submitted
       ? 'Ответ принят. Ждём остальных.'
       : answerHint;
+  const highlightMultipleHint = !revealed && Boolean(multipleLabel) && (screen || !submitted);
   const ready =
     answerMode === 'text'
       ? Boolean(textResponse.trim())
@@ -185,6 +198,11 @@ export function RoundView({
         <Badge variant="surface" color="gray" size="2" id="round-index">
           Вопрос {round.index} из {round.total}
         </Badge>
+        {multipleLabel && (
+          <Badge className="round-multi-badge" size="2" radius="large" id="round-correct-count">
+            {multipleLabel}
+          </Badge>
+        )}
         {screen && (
           <Badge variant="surface" color="gray" size="2" id="answer-count">
             Ответили {round.answeredCount ?? 0} из {players.length}
@@ -218,8 +236,15 @@ export function RoundView({
           )}
         </div>
         <div className="round-options" hidden={!choices.length}>
-          <Text as="p" size="2" weight="medium" className="round-hint">
-            {hint}
+          <Text
+            as="p"
+            size="2"
+            weight={highlightMultipleHint ? 'bold' : 'medium'}
+            className={`round-hint${highlightMultipleHint ? ' round-hint-multiple' : ''}`}
+          >
+            {highlightMultipleHint && !screen && multipleCount
+              ? `${hint} · выбрано ${selection.length} из ${multipleCount}`
+              : hint}
           </Text>
           {answerMode ? (
             <OpenAnswer

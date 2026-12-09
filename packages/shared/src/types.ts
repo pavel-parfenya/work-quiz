@@ -179,6 +179,7 @@ export interface RoundView {
   answers: string[];
   answerPhotos: Array<string | null>;
   multiple: boolean;
+  correctCount?: number;
   answeredCount?: number;
   selected: number[] | null;
   answerMode?: OpenAnswerType;

@@ -402,10 +402,17 @@
 
 .round-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; }
 .round-heading .rt-Badge { min-height: 28px; height: auto; white-space: nowrap; }
-.round-heading .rt-Badge:where(:not(.timer)) {
+.round-heading .rt-Badge:where(:not(.timer, .round-multi-badge)) {
   box-shadow: inset 0 0 0 1px var(--line);
   background: var(--surface-raised);
   color: var(--muted);
+}
+.round-heading .round-multi-badge {
+  border: 1.5px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  box-shadow: none;
+  color: var(--gold);
+  font-weight: 700;
 }
 .round-author.rt-Text { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 .round-author strong { white-space: pre-wrap; }
@@ -451,7 +458,18 @@
   gap: 8px;
   margin-top: 6px;
 }
-.round-hint { width: fit-content; margin: 0 auto 6px; color: var(--muted); text-align: center; }
+.round-hint { width: fit-content; max-width: 100%; margin: 0 auto 6px; color: var(--muted); text-align: center; }
+.round-hint-multiple {
+  margin-bottom: 10px;
+  padding: 6px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+  color: var(--gold);
+  font-size: clamp(.9375rem, 1.45vw, 1.1875rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .open-answer { display: grid; justify-items: center; gap: 5px; text-align: center; }
 .open-answer > p { margin: 0; overflow-wrap: anywhere; max-width: 100%; }
 .open-answer > img { width: min(100%, 36rem); height: min(29dvh, 260px); object-fit: contain; }

@@ -152,6 +152,7 @@ function buildRoundView(game: GameState, player: PlayerRecord | undefined): Roun
     openAnswer,
   } = question;
   const response = player ? (game.answers[player.id] ?? null) : null;
+  const correctCount = openAnswer ? 0 : answers.filter(answer => answer.correct).length;
 
   const round: RoundView = {
     id,
@@ -168,7 +169,8 @@ function buildRoundView(game: GameState, player: PlayerRecord | undefined): Roun
     total: game.questions.length,
     answers: answers.map(answer => answer.text ?? ''),
     answerPhotos: answers.map(answer => mediaUrl(id, answer.photo)),
-    multiple: answers.filter(answer => answer.correct).length > 1,
+    multiple: correctCount > 1,
+    ...(correctCount > 1 && { correctCount }),
     answeredCount: Object.keys(game.answers).length,
     selected: openAnswer ? null : (Array.isArray(response) ? response : null),
   };

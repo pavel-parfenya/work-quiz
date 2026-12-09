@@ -126,8 +126,10 @@ export function usePreview(enabled: boolean): UsePreviewResult {
       if (!draft) return;
 
       const now = gameNow();
+      const correctCount = !draft.answerMode && draft.correct.length > 1 ? draft.correct.length : undefined;
       const round: RoundView = {
         ...draft,
+        ...(correctCount !== undefined && { correctCount }),
         id: 'preview',
         index: 1,
         total: 1,
