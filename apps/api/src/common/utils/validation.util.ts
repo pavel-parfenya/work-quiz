@@ -1,0 +1,51 @@
+import { resolve, sep } from 'node:path';
+import { QuizHttpError } from '../http-error';
+
+const UUID_PATTERN = /^[\da-f-]{36}$/;
+const ATTACHMENT_FILENAME_PATTERN = /^[\w-]+\.(?:jpg|png|webp|mp4|webm)$/;
+const SAFE_HOST_PATTERN = /^(?:[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*|\[[0-9a-fA-F:]+\])(?::\d{1,5})?$/;
+
+export function isUuid(value: string): boolean {
+  return UUID_PATTERN.test(value);
+}
+
+export function isSafeAttachmentFilename(value: unknown): value is string {
+  return typeof value === 'string' && ATTACHMENT_FILENAME_PATTERN.test(value);
+}
+
+export function assertUuidParam(value: string, notFoundMessage = 'Страница не найдена.'): string {
+  if (!isUuid(value)) throw new QuizHttpError(notFoundMessage, 404);
+  return value;
+}
+
+export function assertAttachmentFilename(value: string): string {
+  if (!isSafeAttachmentFilename(value)) throw new QuizHttpError('Вложение не найдено.', 404);
+  return value;
+}
+
+export function assertSafePathInside(baseDirectory: string, ...segments: string[]): string {
+  const baseResolved = resolve(baseDirectory);
+  const targetResolved = resolve(baseResolved, ...segments);
+  if (targetResolved !== baseResolved && !targetResolved.startsWith(baseResolved + sep)) {
+    throw new QuizHttpError('Вложение не найдено.', 404);
+  }
+  return targetResolved;
+}
+
+export function resolveSafeBaseOrigin(publicOrigin: string | null, hostHeader?: string): string {
+  if (publicOrigin) return publicOrigin;
+  if (!hostHeader || !SAFE_HOST_PATTERN.test(hostHeader)) {
+    throw new QuizHttpError('Некорректный заголовок Host.', 400);
+  }
+  return `http://${hostHeader}`;
+}
+
+export type SupportedPhotoExtension = 'jpg' | 'png' | 'webp';
+
+export function photoExtensionFromMagicBytes(bytes: Buffer): SupportedPhotoExtension | null {
+  const signature = (start: number, end: number): string => bytes.toString('latin1', start, end);
+  if (signature(0, 3) === '\xff\xd8\xff') return 'jpg';
+  if (signature(0, 8) === '\x89PNG\r\n\x1a\n') return 'png';
+  if (signature(0, 4) === 'RIFF' && signature(8, 12) === 'WEBP') return 'webp';
+  return null;
+}

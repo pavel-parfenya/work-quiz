@@ -1,21 +1,44 @@
 name: work-quiz
 
 services:
-  quiz:
-    build: .
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
     init: true
     restart: unless-stopped
     logging:
       driver: local
     environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      API_PORT: 4000
+      QUIZ_DATA_DIR: /app/data
       QUIZ_PUBLIC_URL: ${QUIZ_PUBLIC_URL:?set QUIZ_PUBLIC_URL in .env}
       QUIZ_ADMIN_USERNAME: ${QUIZ_ADMIN_USERNAME:?set QUIZ_ADMIN_USERNAME in .env}
       QUIZ_ADMIN_PASSWORD: ${QUIZ_ADMIN_PASSWORD:?set QUIZ_ADMIN_PASSWORD in .env}
       QUIZ_HOST_CODE: ${QUIZ_HOST_CODE:?set QUIZ_HOST_CODE in .env}
-    ports:
-      - "127.0.0.1:${QUIZ_HTTP_PORT:-3000}:3000"
     volumes:
       - quiz-data:/app/data
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    init: true
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    logging:
+      driver: local
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      API_INTERNAL_URL: http://api:4000
+    ports:
+      - "127.0.0.1:${QUIZ_HTTP_PORT:-3000}:3000"
 
 volumes:
   quiz-data:

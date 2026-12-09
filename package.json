@@ -1,27 +1,30 @@
 {
   "name": "work-quiz",
   "private": true,
-  "type": "module",
   "engines": {
     "node": ">=22"
   },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "start": "node server.js",
-    "test": "node --test",
-    "build": "esbuild src/main.jsx --bundle --jsx=automatic --minify --target=es2022 --outdir=dist",
-    "prestart": "npm run build"
-  },
-  "dependencies": {
-    "@radix-ui/themes": "3.3.0",
-    "get-nonce": "1.0.1",
-    "mediabunny": "1.66.5",
-    "qrcode-generator": "2.0.4",
-    "radix-ui": "1.8.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "sharp": "0.34.5"
+    "build:shared": "npm --workspace @work-quiz/shared run build",
+    "build:api": "npm --workspace @work-quiz/api run build",
+    "build:web": "npm --workspace @work-quiz/web run build",
+    "build": "npm run build:shared && npm run build:api && npm run build:web",
+    "dev:api": "npm run build:shared && npm --workspace @work-quiz/api run dev",
+    "dev:web": "npm run build:shared && npm --workspace @work-quiz/web run dev",
+    "start:api": "npm --workspace @work-quiz/api run start",
+    "start:web": "npm --workspace @work-quiz/web run start",
+    "typecheck": "npm run build:shared && npm --workspace @work-quiz/api run typecheck && npm --workspace @work-quiz/web run typecheck",
+    "test:shared": "npm --workspace @work-quiz/shared run test",
+    "test:api": "npm --workspace @work-quiz/api run test",
+    "test:web": "npm --workspace @work-quiz/web run test",
+    "test": "npm run build:shared && npm run test:shared && npm run test:api && npm run test:web"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
   }
 }

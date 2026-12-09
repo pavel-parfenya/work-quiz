@@ -1,0 +1,147 @@
+import { Injectable } from '@nestjs/common';
+import {
+  formats,
+  isAnswerMode,
+  isQuestionBackground,
+  isQuestionFormat,
+  maxAnswers,
+  maxOpenAnswerLength,
+  type MediaFormatKey,
+  type QuestionAnswerOption,
+} from '@work-quiz/shared';
+import { QuizHttpError } from '../common/http-error';
+import { photoExtensionFromMagicBytes } from '../common/utils/validation.util';
+import { MediaService } from '../media/media.service';
+import type { AttachmentFile, ParsedQuestionPayload } from './questions.repository';
+
+function readTextField(form: FormData, name: string, maxLength: number): string {
+  const value = form.get(name) ?? '';
+  if (typeof value !== 'string' || value.length > maxLength) {
+    throw new QuizHttpError(`Сократите текст до ${maxLength} символов.`);
+  }
+  return value.trim();
+}
+
+function readAnswerIds(form: FormData): string[] {
+  const raw = form.getAll('answer');
+  const ids: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string' || !/^\d{1,5}$/.test(item)) {
+      throw new QuizHttpError(`Добавьте от 2 до ${maxAnswers} вариантов ответа.`);
+    }
+    ids.push(item);
+  }
+  if (ids.length < 2 || ids.length > maxAnswers || new Set(ids).size !== ids.length) {
+    throw new QuizHttpError(`Добавьте от 2 до ${maxAnswers} вариантов ответа.`);
+  }
+  return ids;
+}
+
+@Injectable()
+export class QuestionParserService {
+  constructor(private readonly mediaService: MediaService) {}
+
+  async parseQuestionForm(form: FormData, fileSuffix = ''): Promise<ParsedQuestionPayload> {
+    const files: AttachmentFile[] = [];
+    let videoDurationMs: number | undefined;
+
+    const readAttachment = async (field: string, format: MediaFormatKey, label: string): Promise<string> => {
+      const file = form.get(field);
+      const { maxBytes, description } = formats[format];
+      if (!(file instanceof File) || !file.size || file.size > maxBytes) {
+        throw new QuizHttpError(`${label}. Добавьте файл подходящего размера. ${description}.`);
+      }
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const video = format === 'video' ? await this.mediaService.inspectVideo(bytes) : null;
+      const extension = video?.extension ?? photoExtensionFromMagicBytes(bytes);
+      if (!extension) {
+        throw new QuizHttpError(`${label}. Проверьте формат файла. ${description}.`);
+      }
+      const filename = `${field}${fileSuffix}.${extension}`;
+      files.push({ filename, bytes });
+      if (video) videoDurationMs = video.durationMs;
+      return filename;
+    };
+
+    const rawFormat = form.get('format');
+    if (!isQuestionFormat(rawFormat)) {
+      throw new QuizHttpError('Выберите формат вопроса.');
+    }
+    const text = readTextField(form, 'question', 500);
+    if (rawFormat === 'text' && !text) {
+      throw new QuizHttpError('Напишите текст вопроса.');
+    }
+    const rawBackground = form.get('background') ?? 'grid';
+    if (!isQuestionBackground(rawBackground)) {
+      throw new QuizHttpError('Выберите фон вопроса.');
+    }
+    const rawAnswerMode = form.get('answer-mode') ?? 'choices';
+    if (!isAnswerMode(rawAnswerMode)) {
+      throw new QuizHttpError('Выберите способ ответа.');
+    }
+
+    const media = rawFormat === 'text' ? null : await readAttachment('question-media', rawFormat, 'Вопрос');
+    const backgroundPhoto = rawBackground === 'photo'
+      ? await readAttachment('question-background', 'photo', 'Фон вопроса')
+      : null;
+
+    const emptyAnswers: QuestionAnswerOption[] = [];
+    const baseQuestion = {
+      format: rawFormat,
+      text,
+      media,
+      background: rawBackground,
+      backgroundPhoto,
+      answers: emptyAnswers,
+      videoDurationMs,
+    };
+
+    if (rawAnswerMode === 'text') {
+      const referenceText = readTextField(form, 'reference-text', maxOpenAnswerLength);
+      if (!referenceText) throw new QuizHttpError('Укажите правильный ответ.');
+      return {
+        question: { ...baseQuestion, openAnswer: { type: 'text', text: referenceText } },
+        files,
+      };
+    }
+
+    if (rawAnswerMode === 'photo') {
+      const photo = form.has('reference-photo')
+        ? await readAttachment('reference-photo', 'photo', 'Правильный ответ')
+        : null;
+      return {
+        question: { ...baseQuestion, openAnswer: { type: 'photo', photo } },
+        files,
+      };
+    }
+
+    const answerIds = readAnswerIds(form);
+    const correctIds = new Set(
+      form.getAll('correct').filter((value): value is string => typeof value === 'string'),
+    );
+    if (!correctIds.size || [...correctIds].some(id => !answerIds.includes(id))) {
+      throw new QuizHttpError('Отметьте хотя бы один правильный вариант.');
+    }
+
+    const answers: QuestionAnswerOption[] = [];
+    for (const [index, id] of answerIds.entries()) {
+      const type = form.get(`answer-type-${id}`);
+      const label = `Вариант ${index + 1}`;
+      const correct = correctIds.has(id);
+      if (type === 'text') {
+        const answerText = readTextField(form, `answer-text-${id}`, 160);
+        if (!answerText) throw new QuizHttpError(`${label}. Напишите текст ответа.`);
+        answers.push({ text: answerText, correct });
+        continue;
+      }
+      if (type === 'photo') {
+        const photo = await readAttachment(`answer-photo-${id}`, 'photo', label);
+        answers.push({ photo, correct });
+        continue;
+      }
+      throw new QuizHttpError(`${label}. Выберите формат ответа.`);
+    }
+
+    return { question: { ...baseQuestion, answers }, files };
+  }
+}

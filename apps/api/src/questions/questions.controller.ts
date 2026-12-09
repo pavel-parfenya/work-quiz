@@ -1,0 +1,127 @@
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  Req,
+  Res,
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { Request, Response } from 'express';
+import type { AuthorQuestionSummary, PublicQuestion } from '@work-quiz/shared';
+import type { AuthenticatedAuthor } from '../auth/author-auth.service';
+import { CurrentAuthor, RequireAuthor } from '../common/decorators/auth.decorators';
+import { QuizHttpError } from '../common/http-error';
+import { readQuestionMultipartForm } from '../common/utils/multipart.util';
+import { assertAttachmentFilename, assertUuidParam } from '../common/utils/validation.util';
+import { GameAssetsService } from '../game/game-assets.service';
+import { GameService } from '../game/game.service';
+import { MediaService } from '../media/media.service';
+import { QuestionParserService } from './question-parser.service';
+import { extractQuestionAttachments, QuestionsRepository } from './questions.repository';
+
+const AUTHOR_SIGN_IN_ERROR = 'Войди по никнейму, чтобы работать с вопросами.';
+
+@RequireAuthor()
+@Controller('api/questions')
+export class QuestionsController {
+  constructor(
+    private readonly gameService: GameService,
+    private readonly gameAssets: GameAssetsService,
+    private readonly questionsRepository: QuestionsRepository,
+    private readonly parser: QuestionParserService,
+    private readonly mediaService: MediaService,
+  ) {}
+
+  @Get()
+  async listOwnQuestions(@CurrentAuthor() author: AuthenticatedAuthor): Promise<AuthorQuestionSummary[]> {
+    const questions = await this.gameAssets.listQuestions(author.ownerKey);
+    return questions.toReversed().map(({ id, text, format, submittedAt }) => ({
+      id,
+      text,
+      format,
+      submittedAt,
+    }));
+  }
+
+  @Get(':id')
+  async readOwnQuestion(
+    @Param('id') id: string,
+    @CurrentAuthor() author: AuthenticatedAuthor,
+  ): Promise<PublicQuestion> {
+    const validId = assertUuidParam(id, 'Вопрос не найден.');
+    const question = await this.gameAssets.readQuestion(validId, author.ownerKey);
+    if (!question) throw new QuizHttpError('Вопрос не найден.', 404);
+    return question;
+  }
+
+  @Get(':id/media/:filename')
+  async getOwnQuestionMedia(
+    @Param('id') id: string,
+    @Param('filename') filename: string,
+    @CurrentAuthor() author: AuthenticatedAuthor,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const validId = assertUuidParam(id, 'Вопрос не найден.');
+    const validFilename = assertAttachmentFilename(filename);
+    const question = await this.gameAssets.readQuestion(validId, author.ownerKey);
+    if (!question || !extractQuestionAttachments(question).includes(validFilename)) {
+      throw new QuizHttpError('Вложение не найдено.', 404);
+    }
+    const filepath = this.questionsRepository.attachmentPath(validId, validFilename);
+    await this.mediaService.sendMedia(request, response, filepath);
+  }
+
+  @Post()
+  @HttpCode(201)
+  async createQuestion(
+    @CurrentAuthor() author: AuthenticatedAuthor,
+    @Req() request: Request,
+  ): Promise<{ id: string }> {
+    const availability = await this.gameService.availability();
+    if (!availability.open) {
+      throw new QuizHttpError('Игра уже началась. Приём вопросов закрыт.', 409);
+    }
+    const form = await readQuestionMultipartForm(request);
+    if (form.get('author') !== author.name) {
+      throw new QuizHttpError(AUTHOR_SIGN_IN_ERROR, 401);
+    }
+    const submission = await this.parser.parseQuestionForm(form);
+    const id = await this.gameAssets.collect(() =>
+      this.questionsRepository.saveQuestion(submission, author.name, author.ownerKey),
+    );
+    return { id };
+  }
+
+  @Put(':id')
+  async updateOwnQuestion(
+    @Param('id') id: string,
+    @CurrentAuthor() author: AuthenticatedAuthor,
+    @Req() request: Request,
+  ): Promise<{ id: string }> {
+    const validId = assertUuidParam(id, 'Вопрос не найден.');
+    const form = await readQuestionMultipartForm(request);
+    if (form.get('author') !== author.name) {
+      throw new QuizHttpError(AUTHOR_SIGN_IN_ERROR, 401);
+    }
+    const submission = await this.parser.parseQuestionForm(form, `-${randomUUID()}`);
+    await this.gameAssets.updateQuestion(validId, author.ownerKey, previous =>
+      this.questionsRepository.updateQuestion(previous, submission),
+    );
+    return { id: validId };
+  }
+
+  @Delete(':id')
+  async deleteOwnQuestion(
+    @Param('id') id: string,
+    @CurrentAuthor() author: AuthenticatedAuthor,
+  ): Promise<{ id: string }> {
+    const validId = assertUuidParam(id, 'Вопрос не найден.');
+    await this.gameAssets.removeQuestion(validId, author.ownerKey);
+    return { id: validId };
+  }
+}
