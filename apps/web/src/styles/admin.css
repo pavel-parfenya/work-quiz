@@ -82,6 +82,8 @@ body.admin-page {
 .admin-detail :is(img, video) { display: block; max-width: 100%; max-height: 440px; border-radius: 12px; object-fit: contain; }
 .admin-detail video { width: min(100%, 640px); aspect-ratio: 16 / 9; background: var(--night); }
 .admin-answers { display: grid; gap: 10px; width: 100%; border-top: 1px solid var(--line); padding-top: 16px; }
+.admin-answers-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-answer-toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; }
 .admin-answers ol { margin: 0; padding-inline-start: 26px; }
 .admin-answers li + li { margin-top: 8px; }
 .admin-answer { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); }

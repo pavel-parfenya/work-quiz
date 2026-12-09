@@ -203,6 +203,7 @@ export function GamePageClient({ screen, preview }: GamePageClientProps) {
               submit={submit}
               onReveal={demo.reveal}
               connection={connection}
+              soundEnabled={sound.enabled}
               playSound={sound.playSound}
             />
           )

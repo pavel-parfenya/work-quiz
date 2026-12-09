@@ -1,12 +1,13 @@
 'use client';
 
-import { Badge, Card, Heading, Text } from '@radix-ui/themes';
+import { Badge, Card, Heading, Switch, Text } from '@radix-ui/themes';
 import {
   backgroundLabels,
   formatVideoTimestamp,
   questionFormatLabels,
   type PublicQuestion,
 } from '@work-quiz/shared';
+import { useState } from 'react';
 import { QuestionDate } from './QuestionDate';
 
 function adminQuestionTitle(question: PublicQuestion): string {
@@ -18,9 +19,11 @@ export interface QuestionDetailProps {
 }
 
 export function QuestionDetail({ question }: QuestionDetailProps) {
+  const [showCorrectAnswer, setShowCorrectAnswer] = useState(false);
   const attachment = (filename: string): string =>
     `/admin/api/questions/${question.id}/media/${encodeURIComponent(filename)}`;
   const { openAnswer } = question;
+  const hasRevealableOpenAnswer = Boolean(openAnswer?.text || openAnswer?.photo);
 
   return (
     <>
@@ -75,21 +78,46 @@ export function QuestionDetail({ question }: QuestionDetailProps) {
           <img src={attachment(question.backgroundPhoto)} alt="Фото фона вопроса" />
         )}
         <section className="admin-answers">
-          <Heading as="h2" size="5">
-            {openAnswer ? 'Свободный ответ' : 'Варианты ответа'}
-          </Heading>
+          <div className="admin-answers-header">
+            <Heading as="h2" size="5">
+              {openAnswer ? 'Свободный ответ' : 'Варианты ответа'}
+            </Heading>
+            {(!openAnswer || hasRevealableOpenAnswer) && (
+              <label className="admin-answer-toggle" htmlFor="admin-show-correct">
+                <Text as="span" size="2" color="gray">
+                  Показывать правильный ответ
+                </Text>
+                <Switch
+                  id="admin-show-correct"
+                  size="2"
+                  checked={showCorrectAnswer}
+                  onCheckedChange={setShowCorrectAnswer}
+                />
+              </label>
+            )}
+          </div>
           {openAnswer ? (
             <div className="admin-answer">
               <Text as="p" m="0" weight="medium">
                 {openAnswer.type === 'text' ? 'Правильный ответ' : 'Ответ фотографией'}
               </Text>
-              {openAnswer.text && (
-                <Text as="p" m="0">
-                  {openAnswer.text}
-                </Text>
-              )}
-              {openAnswer.photo && (
-                <img src={attachment(openAnswer.photo)} alt="Фото правильного ответа" />
+              {showCorrectAnswer ? (
+                <>
+                  {openAnswer.text && (
+                    <Text as="p" m="0">
+                      {openAnswer.text}
+                    </Text>
+                  )}
+                  {openAnswer.photo && (
+                    <img src={attachment(openAnswer.photo)} alt="Фото правильного ответа" />
+                  )}
+                </>
+              ) : (
+                hasRevealableOpenAnswer && (
+                  <Text as="p" m="0" color="gray">
+                    Правильный ответ скрыт. Включи переключатель выше, чтобы посмотреть.
+                  </Text>
+                )
               )}
             </div>
           ) : (
@@ -98,7 +126,7 @@ export function QuestionDetail({ question }: QuestionDetailProps) {
                 <li className="admin-answer" key={index}>
                   <div className="admin-answer-content">
                     {photo ? <img src={attachment(photo)} alt={`Вариант ${index + 1}`} /> : text}
-                    {correct && (
+                    {showCorrectAnswer && correct && (
                       <Badge color="green" radius="full">
                         Верный ответ
                       </Badge>

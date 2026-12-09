@@ -444,7 +444,14 @@
 .round-media img { height: min(29dvh, 260px); }
 .round-content.media-only .round-media :is(img, video) { max-height: min(54dvh, max(64px, calc(var(--round-space) - 56px))); }
 .round-content.media-only .round-media img { height: min(54dvh, max(64px, calc(var(--round-space) - 56px))); }
-.sound-button { margin-top: 6px; }
+.round-media-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
 .round-hint { width: fit-content; margin: 0 auto 6px; color: var(--muted); text-align: center; }
 .open-answer { display: grid; justify-items: center; gap: 5px; text-align: center; }
 .open-answer > p { margin: 0; overflow-wrap: anywhere; max-width: 100%; }

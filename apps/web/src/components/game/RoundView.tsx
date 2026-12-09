@@ -17,9 +17,9 @@ import { OpenAnswer } from './OpenAnswer';
 import { RoundMedia } from './RoundMedia';
 import { RoundOptions } from './RoundOptions';
 
-function questionText(question: RoundViewData): string {
+function questionText(question: RoundViewData, showVideo: boolean): string {
   if (question.text) return question.text;
-  if (question.format === 'video') return 'Посмотри видео';
+  if (question.format === 'video') return showVideo ? 'Посмотри видео' : 'Смотри видео на общем экране';
   if (question.format === 'photo') return 'Рассмотри фото';
   return 'Текст вопроса';
 }
@@ -33,6 +33,7 @@ export interface RoundViewProps {
   submit: (path: string, data?: unknown) => Promise<boolean>;
   onReveal: (response: PreviewRevealResponse) => void;
   connection: string;
+  soundEnabled?: boolean;
   playSound?: (name: SoundCueName) => void;
   imageSource: ImageSourceResolver;
 }
@@ -46,12 +47,15 @@ export function RoundView({
   submit,
   onReveal,
   connection,
+  soundEnabled = false,
   playSound,
   imageSource,
 }: RoundViewProps) {
   const { phase, players, pausedAt } = snapshot.state;
   const paused = pausedAt != null;
-  const fullText = questionText(round);
+  const showVideo = screen || preview;
+  const showMedia = Boolean(round.media) && (round.format !== 'video' || showVideo);
+  const fullText = questionText(round, showVideo);
   const revealed = phase === 'reveal';
   const { answerMode } = round;
   const submitted = answerMode ? round.response : round.selected;
@@ -70,7 +74,7 @@ export function RoundView({
 
   const optionIndexes = answerMode ? [0] : round.answers.map((_, optionIndex) => optionIndex);
   const pages: RoundPage[] = layout ?? [
-    { text: fullText, visual: Boolean(round.media), choices: optionIndexes, title: 'Вопрос' },
+    { text: fullText, visual: showMedia, choices: optionIndexes, title: 'Вопрос' },
   ];
   const page = Math.min(index, pages.length - 1);
   const currentPage = pages[page] ?? pages[0];
@@ -102,10 +106,10 @@ export function RoundView({
         ? Boolean(photoResponse)
         : selection.length > 0;
 
-  useFit(panel, JSON.stringify([phase, hint, failure, connection]), () => {
+  useFit(panel, JSON.stringify([phase, hint, failure, connection, showMedia]), () => {
     const element = panel.current;
     if (!element || element.querySelector('.open-answer .rt-TextFieldInput:focus')) return;
-    const next = measureRound(element, fullText, Boolean(round.media));
+    const next = measureRound(element, fullText, showMedia);
     setLayout(current => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
     const targetOption = answerMode ? 0 : round.correct?.[0];
     const correctPage =
@@ -202,7 +206,16 @@ export function RoundView({
           {text ?? fullText}
         </Heading>
         <div className="round-visual" hidden={!visual}>
-          <RoundMedia round={round} revealed={revealed} snapshot={snapshot} imageSource={imageSource} />
+          {showMedia && (
+            <RoundMedia
+              round={round}
+              revealed={revealed}
+              snapshot={snapshot}
+              imageSource={imageSource}
+              soundEnabled={soundEnabled}
+              canReplay={screen}
+            />
+          )}
         </div>
         <div className="round-options" hidden={!choices.length}>
           <Text as="p" size="2" weight="medium" className="round-hint">

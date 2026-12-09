@@ -13,13 +13,25 @@ export interface RoundMediaProps {
   revealed: boolean;
   snapshot: GameSnapshot;
   imageSource: ImageSourceResolver;
+  soundEnabled?: boolean;
+  canReplay?: boolean;
 }
 
-export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMediaProps) {
+export function RoundMedia({
+  round,
+  revealed,
+  snapshot,
+  imageSource,
+  soundEnabled = false,
+  canReplay = false,
+}: RoundMediaProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const resumeVideo = useRef(false);
+  const manualReplayRef = useRef(false);
+  const previousRevealedRef = useRef(revealed);
+  const previousSoundEnabledRef = useRef(soundEnabled);
   const stopTimerRef = useRef<number | null>(null);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(!soundEnabled);
   const [error, setError] = useState('');
   const paused = snapshot.state.pausedAt != null;
   const hasRevealContinuation =
@@ -29,6 +41,19 @@ export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMedi
     if (stopTimerRef.current !== null) {
       window.clearTimeout(stopTimerRef.current);
       stopTimerRef.current = null;
+    }
+  }
+
+  async function attemptPlay(video: HTMLVideoElement, preferredMuted = muted): Promise<void> {
+    video.muted = preferredMuted;
+    try {
+      await video.play();
+    } catch {
+      if (!video.muted) {
+        video.muted = true;
+        setMuted(true);
+        await video.play().catch(() => {});
+      }
     }
   }
 
@@ -49,6 +74,7 @@ export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMedi
     const { pauseAtSec } = playbackPlan(video);
     if (pauseAtSec === null || video.currentTime < pauseAtSec - toleranceSec) return false;
     clearStopTimer();
+    manualReplayRef.current = false;
     if (!video.paused) video.pause();
     if (video.seekable.length && Math.abs(video.currentTime - pauseAtSec) > 0.01) {
       video.currentTime = pauseAtSec;
@@ -83,10 +109,42 @@ export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMedi
     }
   }
 
+  function replayVideo(): void {
+    const video = videoRef.current;
+    if (!video || paused) return;
+    clearStopTimer();
+    setError('');
+    manualReplayRef.current = true;
+    resumeVideo.current = false;
+    if (video.readyState >= 1) {
+      video.currentTime = 0;
+    }
+    void attemptPlay(video);
+  }
+
   const handlePhaseOrPause = useEffectEvent(() => {
     const video = videoRef.current;
     if (!video) return;
     clearStopTimer();
+
+    if (previousRevealedRef.current !== revealed) {
+      previousRevealedRef.current = revealed;
+      manualReplayRef.current = false;
+    }
+
+    if (manualReplayRef.current) {
+      if (paused) {
+        resumeVideo.current ||= !video.paused;
+        video.pause();
+        return;
+      }
+      if (resumeVideo.current) {
+        resumeVideo.current = false;
+        void attemptPlay(video);
+      }
+      return;
+    }
+
     const plan = playbackPlan(video);
 
     if (revealed) {
@@ -110,7 +168,7 @@ export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMedi
       }
       resumeVideo.current = false;
       syncVideo(video, true);
-      void video.play().catch(() => {});
+      void attemptPlay(video);
       return;
     }
 
@@ -125,14 +183,14 @@ export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMedi
       resumeVideo.current = false;
       syncVideo(video);
       if (!plan.shouldPlay) return;
-      void video.play().catch(() => {});
+      void attemptPlay(video);
     }
   });
 
   const syncOnReturn = useEffectEvent(() => {
     const video = videoRef.current;
     if (!document.hidden && !paused && video && !video.paused) {
-      syncVideo(video);
+      if (!manualReplayRef.current) syncVideo(video);
       if (!enforceQuestionLimit(video, 0.03)) scheduleQuestionStop(video);
     }
   });
@@ -140,6 +198,22 @@ export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMedi
   useEffect(() => {
     handlePhaseOrPause();
   }, [paused, revealed, hasRevealContinuation]);
+
+  useEffect(() => {
+    if (previousSoundEnabledRef.current === soundEnabled) return;
+    previousSoundEnabledRef.current = soundEnabled;
+    const nextMuted = !soundEnabled;
+    setMuted(nextMuted);
+    const video = videoRef.current;
+    if (video) video.muted = nextMuted;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video && video.muted !== muted) {
+      video.muted = muted;
+    }
+  }, [muted]);
 
   useEffect(() => clearStopTimer, []);
 
@@ -172,6 +246,9 @@ export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMedi
                 video.pause();
                 return;
               }
+              if (canReplay && playbackPlan(video).complete) {
+                manualReplayRef.current = true;
+              }
               scheduleQuestionStop(video);
             }}
             onPlaying={event => {
@@ -180,11 +257,15 @@ export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMedi
                 video.pause();
                 return;
               }
-              syncVideo(video);
+              if (!manualReplayRef.current) syncVideo(video);
               if (enforceQuestionLimit(video, 0.03)) return;
               scheduleQuestionStop(video);
             }}
             onPause={() => clearStopTimer()}
+            onEnded={() => {
+              clearStopTimer();
+              manualReplayRef.current = false;
+            }}
             onTimeUpdate={event => {
               const video = event.currentTarget;
               if (enforceQuestionLimit(video)) return;
@@ -201,6 +282,16 @@ export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMedi
             onVolumeChange={event => setMuted(event.currentTarget.muted)}
             onLoadedMetadata={event => {
               const video = event.currentTarget;
+              video.muted = muted;
+              if (manualReplayRef.current) {
+                video.currentTime = 0;
+                if (paused) {
+                  resumeVideo.current = true;
+                  return;
+                }
+                void attemptPlay(video);
+                return;
+              }
               const plan = playbackPlan(video);
               if (revealed) {
                 if (!hasRevealContinuation) return;
@@ -210,7 +301,7 @@ export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMedi
                   resumeVideo.current = true;
                   return;
                 }
-                void video.play().catch(() => {});
+                void attemptPlay(video);
                 return;
               }
               if (!plan.shouldPlay) {
@@ -222,29 +313,44 @@ export function RoundMedia({ round, revealed, snapshot, imageSource }: RoundMedi
                 resumeVideo.current = true;
                 return;
               }
-              void video.play().catch(() => {});
+              void attemptPlay(video);
             }}
           />
-          <Button
-            type="button"
-            className="sound-button"
-            variant="soft"
-            radius="large"
-            disabled={paused}
-            onClick={() => {
-              const video = videoRef.current;
-              if (!video) return;
-              video.muted = !video.muted;
-              setMuted(video.muted);
-              const plan = playbackPlan(video);
-              if (!video.muted && !paused && plan.shouldPlay) {
-                syncVideo(video);
-                void video.play().catch(() => {});
-              }
-            }}
-          >
-            {muted ? 'Включить звук' : 'Выключить звук'}
-          </Button>
+          <div className="round-media-controls">
+            <Button
+              type="button"
+              className="sound-button"
+              variant="soft"
+              radius="large"
+              disabled={paused}
+              onClick={() => {
+                const video = videoRef.current;
+                if (!video) return;
+                const nextMuted = !video.muted;
+                video.muted = nextMuted;
+                setMuted(nextMuted);
+                const plan = playbackPlan(video);
+                if (!nextMuted && !paused && (manualReplayRef.current || plan.shouldPlay)) {
+                  if (!manualReplayRef.current) syncVideo(video);
+                  void attemptPlay(video, false);
+                }
+              }}
+            >
+              {muted ? 'Включить звук' : 'Выключить звук'}
+            </Button>
+            {canReplay && (
+              <Button
+                type="button"
+                className="replay-button"
+                variant="soft"
+                radius="large"
+                disabled={paused}
+                onClick={replayVideo}
+              >
+                Воспроизвести заново
+              </Button>
+            )}
+          </div>
         </>
       ) : (
         <img
