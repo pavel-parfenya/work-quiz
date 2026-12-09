@@ -52,6 +52,10 @@ export interface AdminActivationResponse {
   sessionId: string | null;
 }
 
+export interface AdminOrganizerCodeResponse {
+  custom: boolean;
+}
+
 export type AdminResetMode = 'restart' | 'clear';
 
 export type GamePhase =

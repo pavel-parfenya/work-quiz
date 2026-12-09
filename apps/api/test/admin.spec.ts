@@ -206,3 +206,171 @@ test('a saved full reset finishes removing files before the new lobby accepts pl
   await assert.rejects(stat(join(directory, questionId)), { code: 'ENOENT' });
   await assert.rejects(stat(join(directory, 'photo-answers')), { code: 'ENOENT' });
 });
+
+test('admin can set the organizer code and it persists across restarts', async t => {
+  const dataDirectory = await mkdtemp(join(tmpdir(), 'work-quiz-organizer-code-'));
+  const initialHostCode = 'initial-organizer-code';
+  let api = await startTestApi({ dataDirectory, hostCode: initialHostCode });
+  t.after(async () => {
+    await api.close();
+    await rm(dataDirectory, { recursive: true, force: true });
+  });
+
+  const request = (
+    path: string,
+    options: { method?: string; cookie?: string; body?: unknown } = {},
+  ) =>
+    fetch(api.origin + path, {
+      method: options.method,
+      headers: {
+        ...(options.cookie && { Cookie: options.cookie }),
+        ...(options.body !== undefined && { 'Content-Type': 'application/json' }),
+      },
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
+
+  assert.equal((await request('/admin/api/organizer-code')).status, 401);
+  assert.equal(
+    (await request('/admin/api/organizer-code', { method: 'PUT', body: { code: 'abc' } })).status,
+    401,
+  );
+
+  const login = await request('/admin/api/session', {
+    method: 'POST',
+    body: { username: 'admin', password: 'admin' },
+  });
+  assert.equal(login.status, 200);
+  const admin = extractCookie(login);
+
+  const initialStatus = await request('/admin/api/organizer-code', { cookie: admin });
+  assert.equal(initialStatus.status, 200);
+  assert.deepEqual(await initialStatus.json(), { custom: false });
+
+  assert.equal(
+    (
+      await request('/admin/api/organizer-code', {
+        method: 'PUT',
+        cookie: admin,
+        body: { code: '   ' },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await request('/admin/api/organizer-code', {
+        method: 'PUT',
+        cookie: admin,
+        body: { code: 'x'.repeat(129) },
+      })
+    ).status,
+    400,
+  );
+
+  const seedQuestion = async (): Promise<void> => {
+    const questionId = '11111111-1111-4111-8111-111111111111';
+    const directory = join(dataDirectory, questionId);
+    await mkdir(directory, { recursive: true });
+    await writeFile(
+      join(directory, 'question.json'),
+      JSON.stringify({
+        id: questionId,
+        text: 'Тестовый вопрос?',
+        format: 'text',
+        submittedAt: new Date().toISOString(),
+        answers: [
+          { text: 'Да', correct: true },
+          { text: 'Нет', correct: false },
+        ],
+      }),
+    );
+  };
+
+  await seedQuestion();
+  assert.equal(
+    (await request('/api/game/join', { method: 'POST', body: { name: 'Игрок' } })).status,
+    200,
+  );
+  const oldStart = await request('/api/game/start', {
+    method: 'POST',
+    body: { code: initialHostCode },
+  });
+  assert.equal(oldStart.status, 200);
+  const oldOrganizerCookie = extractCookie(oldStart);
+  const started: GameStateView = await oldStart.json();
+
+  const update = await request('/admin/api/organizer-code', {
+    method: 'PUT',
+    cookie: admin,
+    body: { code: '  updated-host-2026  ' },
+  });
+  assert.equal(update.status, 200);
+  assert.deepEqual(await update.json(), { custom: true });
+
+  // Previous organizer cookie is invalidated after host code rotation.
+  const pauseWithOldCookie = await request('/api/game/pause', {
+    method: 'POST',
+    cookie: oldOrganizerCookie,
+    body: { sessionId: started.sessionId, paused: true },
+  });
+  assert.equal(pauseWithOldCookie.status, 403);
+
+  // Old host code is rejected; new trimmed host code works.
+  assert.equal(
+    (
+      await request('/api/game/pause', {
+        method: 'POST',
+        body: { code: initialHostCode, sessionId: started.sessionId, paused: true },
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await request('/api/game/pause', {
+        method: 'POST',
+        body: { code: 'updated-host-2026', sessionId: started.sessionId, paused: true },
+      })
+    ).status,
+    200,
+  );
+
+  // Full game clear reset preserves the custom organizer code.
+  assert.equal(
+    (
+      await request('/admin/api/game/reset', {
+        method: 'POST',
+        cookie: admin,
+        body: { mode: 'clear', sessionId: started.sessionId },
+      })
+    ).status,
+    200,
+  );
+
+  // Restart API with the same dataDirectory and original env hostCode.
+  await api.close();
+  api = await startTestApi({ dataDirectory, hostCode: initialHostCode });
+
+  const relogin = await request('/admin/api/session', {
+    method: 'POST',
+    body: { username: 'admin', password: 'admin' },
+  });
+  const restartedAdmin = extractCookie(relogin);
+  const restartedStatus = await request('/admin/api/organizer-code', { cookie: restartedAdmin });
+  assert.deepEqual(await restartedStatus.json(), { custom: true });
+
+  await seedQuestion();
+  assert.equal(
+    (await request('/api/game/join', { method: 'POST', body: { name: 'Игрок 2' } })).status,
+    200,
+  );
+  assert.equal(
+    (await request('/api/game/start', { method: 'POST', body: { code: initialHostCode } })).status,
+    403,
+  );
+  assert.equal(
+    (await request('/api/game/start', { method: 'POST', body: { code: 'updated-host-2026' } }))
+      .status,
+    200,
+  );
+});

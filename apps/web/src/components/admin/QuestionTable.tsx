@@ -4,6 +4,7 @@ import { AlertDialog, Button, Card, Flex, Heading, Text } from '@radix-ui/themes
 import { questionFormatLabels, type PublicQuestion } from '@work-quiz/shared';
 import { useRef, useState } from 'react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { OrganizerCodeSetting } from './OrganizerCodeSetting';
 import { QuestionDate } from './QuestionDate';
 import { QuizActivation } from './QuizActivation';
 import { QuizReset, type ResetRequestPayload } from './QuizReset';
@@ -54,6 +55,7 @@ export function QuestionTable({
         <QuizReset reset={reset} />
       </div>
       <QuizActivation onSessionExpired={onSessionExpired} />
+      <OrganizerCodeSetting onSessionExpired={onSessionExpired} />
       <Card className="panel admin-table-panel">
         {questions.length ? (
           <table className="admin-questions" aria-label="Список вопросов">

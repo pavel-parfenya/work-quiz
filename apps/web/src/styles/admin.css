@@ -23,7 +23,9 @@ body.admin-page {
   background: var(--green-a3);
   color: var(--green-11);
 }
-.admin-activation.rt-Card { padding: 12px clamp(14px, 2vw, 24px); }
+.admin-activation.rt-Card,
+.admin-organizer-code.rt-Card { padding: 12px clamp(14px, 2vw, 24px); }
+.admin-organizer-code.rt-Card { display: grid; gap: 10px; }
 .admin-activation-control {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -33,6 +35,21 @@ body.admin-page {
   cursor: pointer;
 }
 .admin-activation-status { display: block; margin-top: 2px; color: var(--muted); }
+.admin-organizer-code-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  min-height: 44px;
+}
+.admin-organizer-code-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.admin-organizer-code-input { width: min(100%, 240px); min-width: 180px; }
 .admin-login {
   display: grid;
   gap: 20px;
@@ -91,6 +108,8 @@ body.admin-page {
 .admin-answer img { max-height: 210px; }
 
 @media (max-width: 640px) {
+  .admin-organizer-code-form,
+  .admin-organizer-code-input { width: 100%; }
   .admin-questions :is(th, td) { padding: 8px; }
   .admin-questions .admin-metadata { display: none; }
   .admin-questions a { display: flex; align-items: center; min-height: 44px; }

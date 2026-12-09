@@ -13,10 +13,12 @@ import {
 import type { Request, Response } from 'express';
 import type {
   AdminActivationResponse,
+  AdminOrganizerCodeResponse,
   AdminQuestionSummary,
   PublicQuestion,
 } from '@work-quiz/shared';
 import { AdminAuthService } from '../auth/admin-auth.service';
+import { OrganizerAuthService } from '../auth/organizer-auth.service';
 import { Public, RateLimit, RequireAdmin } from '../common/decorators/auth.decorators';
 import { QuizHttpError } from '../common/http-error';
 import { assertAttachmentFilename, assertUuidParam } from '../common/utils/validation.util';
@@ -27,12 +29,14 @@ import { extractQuestionAttachments, QuestionsRepository } from '../questions/qu
 import { ActivationDto } from './dto/activation.dto';
 import { AdminLoginDto } from './dto/admin-login.dto';
 import { AdminResetDto } from './dto/admin-reset.dto';
+import { OrganizerCodeSettingDto } from './dto/organizer-code-setting.dto';
 
 @RequireAdmin()
 @Controller('admin/api')
 export class AdminController {
   constructor(
     private readonly adminAuth: AdminAuthService,
+    private readonly organizerAuth: OrganizerAuthService,
     private readonly gameService: GameService,
     private readonly gameAssets: GameAssetsService,
     private readonly questionsRepository: QuestionsRepository,
@@ -68,6 +72,17 @@ export class AdminController {
   async setActivation(@Body() dto: ActivationDto): Promise<AdminActivationResponse> {
     const { active, sessionId } = await this.gameService.setActive(dto.active);
     return { active, sessionId };
+  }
+
+  @Get('organizer-code')
+  getOrganizerCode(): AdminOrganizerCodeResponse {
+    return { custom: this.organizerAuth.hasCustomHostCode() };
+  }
+
+  @Put('organizer-code')
+  async setOrganizerCode(@Body() dto: OrganizerCodeSettingDto): Promise<AdminOrganizerCodeResponse> {
+    await this.organizerAuth.updateHostCode(dto.code);
+    return { custom: this.organizerAuth.hasCustomHostCode() };
   }
 
   @Post('game/reset')
