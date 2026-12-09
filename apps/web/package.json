@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3000",
+    "dev": "next dev --port ${PORT:-3333}",
     "build": "next build",
-    "start": "next start --hostname ${HOST:-127.0.0.1} --port ${PORT:-3000}",
+    "start": "next start --hostname ${HOSTNAME:-${HOST:-127.0.0.1}} --port ${PORT:-3333}",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "tsx --test test/*.test.ts"
   },

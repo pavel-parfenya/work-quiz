@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 const GAME_PAGES = new Set(['/play', '/preview', '/screen']);
 
 function getApiOrigin(): string {
-  return process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4000';
+  return process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4444';
 }
 
 function isApiProxyPath(pathname: string): boolean {
