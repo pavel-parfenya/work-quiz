@@ -201,7 +201,6 @@
   border-radius: clamp(15px, 1.65vw, 28px);
   background: linear-gradient(150deg, #392b50, #312744);
 }
-.join-name:focus-within { border-color: var(--join-violet); box-shadow: 0 0 0 3px #bf83fa37; }
 .join-field-icon { width: clamp(25px, 3vw, 48px); height: auto; color: var(--muted); }
 .join-name label { display: block; font-size: clamp(1rem, 1.55vw, 1.55rem); font-weight: 650; }
 .join-name .join-input.rt-TextFieldRoot {

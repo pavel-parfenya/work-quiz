@@ -104,9 +104,9 @@ main { width: 100%; min-height: 0; margin: 0 auto; padding: 12px 32px 15px; }
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink);
 }
-:is(.rt-TextFieldRoot, .rt-TextAreaRoot).rt-variant-surface:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+:is(.rt-TextFieldRoot, .rt-TextAreaRoot):is(:focus-within, :has(:focus)),
+:is(.rt-TextFieldInput, .rt-TextAreaInput, textarea, input:not([type="checkbox"], [type="radio"], [type="file"])):is(:focus, :focus-visible) {
+  outline: none;
 }
 :is(.rt-TextFieldInput, .rt-TextAreaInput)::placeholder { color: var(--muted); opacity: 1; }
 fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
