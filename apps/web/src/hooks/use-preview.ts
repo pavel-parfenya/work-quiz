@@ -6,6 +6,8 @@ import {
   photoVoteTimeMs,
   questionTimeMs,
   revealTimeMs,
+  videoAnswerDurationMs,
+  videoQuestionDurationMs,
   type OpenAnswerType,
   type PhotoVoteView,
   type RoundView,
@@ -38,6 +40,7 @@ function parsePreviewDraft(raw: unknown): PreviewDraftPayload | null {
   const author = record.get('author');
   const media = record.get('media');
   const videoDurationMs = record.get('videoDurationMs');
+  const videoPauseAtMs = record.get('videoPauseAtMs');
   const background = record.get('background');
   const backgroundPhoto = record.get('backgroundPhoto');
   const answers = record.get('answers');
@@ -54,6 +57,7 @@ function parsePreviewDraft(raw: unknown): PreviewDraftPayload | null {
     typeof author !== 'string' ||
     (media !== null && typeof media !== 'string') ||
     typeof videoDurationMs !== 'number' ||
+    (videoPauseAtMs !== undefined && typeof videoPauseAtMs !== 'number') ||
     !isQuestionBackground(background) ||
     (backgroundPhoto !== null && typeof backgroundPhoto !== 'string') ||
     !isStringArray(answers) ||
@@ -70,6 +74,7 @@ function parsePreviewDraft(raw: unknown): PreviewDraftPayload | null {
     author,
     media,
     videoDurationMs,
+    ...(videoPauseAtMs !== undefined && { videoPauseAtMs }),
     background,
     backgroundPhoto,
     answers,
@@ -129,6 +134,7 @@ export function usePreview(enabled: boolean): UsePreviewResult {
         openedAt: now,
         selected: null,
       };
+      const questionVideoMs = videoQuestionDurationMs(draft.videoDurationMs, draft.videoPauseAtMs);
       setSnapshot(
         previous =>
           previous ?? {
@@ -140,7 +146,7 @@ export function usePreview(enabled: boolean): UsePreviewResult {
               players: [],
               player: { name: 'Игрок', score: 0 },
               serverTime: now,
-              deadline: now + questionTimeMs + draft.videoDurationMs,
+              deadline: now + questionTimeMs + questionVideoMs,
               pausedAt: null,
               round,
             },
@@ -182,6 +188,9 @@ export function usePreview(enabled: boolean): UsePreviewResult {
       const roundUpdate: Partial<RoundView> = currentRound.answerMode
         ? { response: isPhoto ? true : typeof response === 'string' ? response : null }
         : { selected: Array.isArray(response) ? response : null };
+      const answerVideoMs = isPhoto
+        ? 0
+        : videoAnswerDurationMs(currentRound.videoDurationMs, currentRound.videoPauseAtMs);
 
       return {
         receivedAt: now,
@@ -189,10 +198,11 @@ export function usePreview(enabled: boolean): UsePreviewResult {
           ...previous.state,
           phase: isPhoto ? 'photo-vote' : 'reveal',
           serverTime: now,
-          deadline: now + (isPhoto ? photoVoteTimeMs : revealTimeMs),
+          deadline: now + (isPhoto ? photoVoteTimeMs : revealTimeMs + answerVideoMs),
           round: {
             ...currentRound,
             ...roundUpdate,
+            ...(!isPhoto && { revealedAt: now }),
             photoVote,
           },
         },

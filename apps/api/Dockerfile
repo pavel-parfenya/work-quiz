@@ -25,7 +25,10 @@ COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 
-RUN npm ci --omit=dev --workspace @work-quiz/shared --workspace @work-quiz/api --include-workspace-root \
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ffmpeg \
+  && rm -rf /var/lib/apt/lists/* \
+  && npm ci --omit=dev --workspace @work-quiz/shared --workspace @work-quiz/api --include-workspace-root \
   && mkdir -p /app/data \
   && chown -R node:node /app
 

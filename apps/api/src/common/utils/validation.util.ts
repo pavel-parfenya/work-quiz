@@ -2,7 +2,7 @@ import { resolve, sep } from 'node:path';
 import { QuizHttpError } from '../http-error';
 
 const UUID_PATTERN = /^[\da-f-]{36}$/;
-const ATTACHMENT_FILENAME_PATTERN = /^[\w-]+\.(?:jpg|png|webp|mp4|webm)$/;
+const ATTACHMENT_FILENAME_PATTERN = /^[\w-]+\.(?:jpg|png|webp|mp4|webm|mov)$/;
 const SAFE_HOST_PATTERN = /^(?:[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*|\[[0-9a-fA-F:]+\])(?::\d{1,5})?$/;
 
 export function isUuid(value: string): boolean {

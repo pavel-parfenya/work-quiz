@@ -245,8 +245,9 @@ body.question-form-page:has(.landing-page) {
 }
 .background-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .background-field + .upload { margin-top: 8px; }
-.reference-field { display: grid; gap: 5px; }
-.reference-field .rt-TextFieldInput { font-size: 16px; }
+.reference-field, .video-pause-field { display: grid; gap: 5px; }
+.reference-field .rt-TextFieldInput, .video-pause-field .rt-TextFieldInput { font-size: 16px; }
+.video-pause-field .hint { margin: 0; }
 
 .form-select { justify-content: space-between; min-width: 66px; }
 .choice-chevron {

@@ -1,7 +1,7 @@
 'use client';
 
-import { SegmentedControl, Text, TextArea } from '@radix-ui/themes';
-import { isQuestionFormat } from '@work-quiz/shared';
+import { SegmentedControl, Text, TextArea, TextField } from '@radix-ui/themes';
+import { formatVideoTimestamp, isQuestionFormat } from '@work-quiz/shared';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import type { QuestionDraft } from '@/lib/question-draft';
 import { EditorSelect } from './EditorSelect';
@@ -27,8 +27,9 @@ export function QuestionPromptSection({
   errorFor,
   onUpdate,
 }: QuestionPromptSectionProps) {
-  const { format, text, media, background, backgroundPhoto } = draft;
+  const { format, text, media, videoDurationMs, videoPauseAt, background, backgroundPhoto } = draft;
   const hasMedia = format !== 'text';
+  const pauseError = errorFor('video-pause-at');
 
   return (
     <div className="question-step" id="editor-question" hidden={hidden}>
@@ -42,7 +43,7 @@ export function QuestionPromptSection({
             value={format}
             onValueChange={next => {
               if (isQuestionFormat(next)) {
-                onUpdate({ format: next, media: null, videoDurationMs: 0 });
+                onUpdate({ format: next, media: null, videoDurationMs: 0, videoPauseAt: '' });
               }
             }}
           >
@@ -85,6 +86,32 @@ export function QuestionPromptSection({
           onChange={nextMedia => onUpdate({ media: nextMedia, videoDurationMs: 0 })}
           onDuration={nextDuration => onUpdate({ videoDurationMs: nextDuration })}
         />
+      )}
+      {format === 'video' && (
+        <div className="video-pause-field">
+          <Text as="label" size="2" weight="medium" htmlFor="video-pause-at">
+            Пауза до ответа (необязательно)
+          </Text>
+          <TextField.Root
+            id="video-pause-at"
+            radius="large"
+            maxLength={10}
+            placeholder="00:15"
+            aria-invalid={pauseError ? true : undefined}
+            aria-describedby={
+              pauseError ? 'video-pause-at-hint video-pause-at-error' : 'video-pause-at-hint'
+            }
+            enterKeyHint={mobile ? 'done' : undefined}
+            value={videoPauseAt}
+            onChange={event => onUpdate({ videoPauseAt: event.target.value })}
+          />
+          <Text as="p" size="1" color="gray" id="video-pause-at-hint" className="hint">
+            {videoDurationMs > 0
+              ? `Видео дойдёт до этого момента в вопросе и продолжится при ответе (длительность ${formatVideoTimestamp(videoDurationMs)}).`
+              : 'Формат ММ:СС, например 00:15. Если оставить пустым, видео проиграется целиком.'}
+          </Text>
+          <ErrorMessage id="video-pause-at-error">{pauseError}</ErrorMessage>
+        </div>
       )}
       <div>
         <div className="background-field">

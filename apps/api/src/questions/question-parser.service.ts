@@ -6,6 +6,7 @@ import {
   isQuestionFormat,
   maxAnswers,
   maxOpenAnswerLength,
+  validateVideoPauseInput,
   type MediaFormatKey,
   type QuestionAnswerOption,
 } from '@work-quiz/shared';
@@ -37,6 +38,19 @@ function readAnswerIds(form: FormData): string[] {
   return ids;
 }
 
+function readVideoPauseAtMs(form: FormData, videoDurationMs: number | undefined): number | undefined {
+  const raw = form.get('video-pause-at');
+  if (raw === null) return undefined;
+  if (typeof raw !== 'string') {
+    throw new QuizHttpError('Укажи время в формате ММ:СС, например 00:15.');
+  }
+  const parsed = validateVideoPauseInput(raw, videoDurationMs);
+  if (!parsed.ok) {
+    throw new QuizHttpError(parsed.error);
+  }
+  return parsed.ms;
+}
+
 @Injectable()
 export class QuestionParserService {
   constructor(private readonly mediaService: MediaService) {}
@@ -51,14 +65,14 @@ export class QuestionParserService {
       if (!(file instanceof File) || !file.size || file.size > maxBytes) {
         throw new QuizHttpError(`${label}. Добавьте файл подходящего размера. ${description}.`);
       }
-      const bytes = Buffer.from(await file.arrayBuffer());
-      const video = format === 'video' ? await this.mediaService.inspectVideo(bytes) : null;
-      const extension = video?.extension ?? photoExtensionFromMagicBytes(bytes);
+      const rawBytes = Buffer.from(await file.arrayBuffer());
+      const video = format === 'video' ? await this.mediaService.prepareVideo(rawBytes) : null;
+      const extension = video?.extension ?? photoExtensionFromMagicBytes(rawBytes);
       if (!extension) {
         throw new QuizHttpError(`${label}. Проверьте формат файла. ${description}.`);
       }
       const filename = `${field}${fileSuffix}.${extension}`;
-      files.push({ filename, bytes });
+      files.push({ filename, bytes: video?.bytes ?? rawBytes });
       if (video) videoDurationMs = video.durationMs;
       return filename;
     };
@@ -81,6 +95,7 @@ export class QuestionParserService {
     }
 
     const media = rawFormat === 'text' ? null : await readAttachment('question-media', rawFormat, 'Вопрос');
+    const videoPauseAtMs = rawFormat === 'video' ? readVideoPauseAtMs(form, videoDurationMs) : undefined;
     const backgroundPhoto = rawBackground === 'photo'
       ? await readAttachment('question-background', 'photo', 'Фон вопроса')
       : null;
@@ -94,6 +109,7 @@ export class QuestionParserService {
       backgroundPhoto,
       answers: emptyAnswers,
       videoDurationMs,
+      videoPauseAtMs,
     };
 
     if (rawAnswerMode === 'text') {

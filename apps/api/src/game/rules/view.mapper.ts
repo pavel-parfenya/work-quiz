@@ -138,7 +138,19 @@ function populateLeaderboardView(game: GameState, state: GameStateView): void {
 function buildRoundView(game: GameState, player: PlayerRecord | undefined): RoundView | undefined {
   const question = game.questions[game.questionIndex];
   if (!question) return undefined;
-  const { id, text, author, format, media, background, backgroundPhoto, answers, videoDurationMs, openAnswer } = question;
+  const {
+    id,
+    text,
+    author,
+    format,
+    media,
+    background,
+    backgroundPhoto,
+    answers,
+    videoDurationMs,
+    videoPauseAtMs,
+    openAnswer,
+  } = question;
   const response = player ? (game.answers[player.id] ?? null) : null;
 
   const round: RoundView = {
@@ -150,6 +162,7 @@ function buildRoundView(game: GameState, player: PlayerRecord | undefined): Roun
     background: background ?? 'grid',
     backgroundPhoto: mediaUrl(id, backgroundPhoto),
     videoDurationMs,
+    ...(videoPauseAtMs !== undefined && { videoPauseAtMs }),
     openedAt: game.openedAt,
     index: game.questionIndex + 1,
     total: game.questions.length,
@@ -168,6 +181,7 @@ function buildRoundView(game: GameState, player: PlayerRecord | undefined): Roun
     round.photoVote = buildPhotoVoteView(game, player, id);
   }
   if (game.phase === 'reveal') {
+    if (game.revealedAt !== undefined) round.revealedAt = game.revealedAt;
     round.correct = answers.flatMap((answer, index) => (answer.correct ? [index] : []));
     if (openAnswer?.type === 'text') round.referenceText = openAnswer.text;
     if (openAnswer?.type === 'photo') round.referencePhoto = mediaUrl(id, openAnswer.photo);

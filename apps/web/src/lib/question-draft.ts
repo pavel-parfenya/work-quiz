@@ -1,6 +1,8 @@
 import {
+  formatVideoTimestamp,
   isQuestionBackground,
   isQuestionFormat,
+  validateVideoPauseInput,
   type AnswerMode,
   type OpenAnswerType,
   type PublicQuestion,
@@ -23,6 +25,7 @@ export interface QuestionDraft {
   text: string;
   media: File | null;
   videoDurationMs: number;
+  videoPauseAt: string;
   background: QuestionBackground;
   backgroundPhoto: File | null;
   answers: AnswerDraft[];
@@ -37,6 +40,7 @@ export interface PreviewDraftPayload {
   author: string;
   media: string | null;
   videoDurationMs: number;
+  videoPauseAtMs?: number;
   background: QuestionBackground;
   backgroundPhoto: string | null;
   answers: string[];
@@ -58,6 +62,7 @@ export function createInitialDraft(): QuestionDraft {
     text: '',
     media: null,
     videoDurationMs: 0,
+    videoPauseAt: '',
     background: 'grid',
     backgroundPhoto: null,
     answers: [newAnswer(1), newAnswer(2)],
@@ -71,7 +76,16 @@ export async function savedQuestionDraft(
   question: PublicQuestion,
   loadFile: (filename: string) => Promise<File>,
 ): Promise<QuestionDraft> {
-  const { format, text, media, background = 'grid', backgroundPhoto, videoDurationMs = 0, openAnswer } = question;
+  const {
+    format,
+    text,
+    media,
+    background = 'grid',
+    backgroundPhoto,
+    videoDurationMs = 0,
+    videoPauseAtMs,
+    openAnswer,
+  } = question;
   const load = (filename: string | null | undefined): Promise<File | null> =>
     filename ? loadFile(filename) : Promise.resolve(null);
 
@@ -97,6 +111,7 @@ export async function savedQuestionDraft(
     background,
     backgroundPhoto: backgroundFile,
     videoDurationMs,
+    videoPauseAt: videoPauseAtMs != null ? formatVideoTimestamp(videoPauseAtMs) : '',
     answers: answers.length ? answers : [newAnswer(1), newAnswer(2)],
     answerMode: openAnswer?.type ?? 'choices',
     referenceText: openAnswer?.text ?? '',
@@ -109,6 +124,7 @@ export function questionFormData(draft: QuestionDraft, author: string): FormData
     format,
     text,
     media,
+    videoPauseAt,
     background,
     backgroundPhoto,
     answers,
@@ -122,6 +138,7 @@ export function questionFormData(draft: QuestionDraft, author: string): FormData
   data.set('question', text);
   data.set('background', background);
   if (format !== 'text' && media) data.set('question-media', media);
+  if (format === 'video' && videoPauseAt.trim()) data.set('video-pause-at', videoPauseAt.trim());
   if (background === 'photo' && backgroundPhoto) data.set('question-background', backgroundPhoto);
   if (answerMode === 'text' || answerMode === 'photo') {
     data.set('answer-mode', answerMode);
@@ -163,6 +180,11 @@ export function previewDraft(
   const rawBackground = data.get('background');
   const background: QuestionBackground = isQuestionBackground(rawBackground) ? rawBackground : 'grid';
   const answerMode = data.get('answer-mode');
+  const parsedPause =
+    format === 'video'
+      ? validateVideoPauseInput(readStringValue(data, 'video-pause-at'), videoDurationMs || undefined)
+      : null;
+  const videoPauseAtMs = parsedPause?.ok ? parsedPause.ms : undefined;
 
   return {
     format,
@@ -170,6 +192,7 @@ export function previewDraft(
     author: readStringValue(data, 'author'),
     media: source('question-media'),
     videoDurationMs,
+    ...(videoPauseAtMs !== undefined && { videoPauseAtMs }),
     background,
     backgroundPhoto: source('question-background'),
     answers: ids.map((id, index) => readStringValue(data, `answer-text-${id}`).trim() || `Вариант ${index + 1}`),

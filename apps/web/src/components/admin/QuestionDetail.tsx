@@ -1,7 +1,12 @@
 'use client';
 
 import { Badge, Card, Heading, Text } from '@radix-ui/themes';
-import { backgroundLabels, questionFormatLabels, type PublicQuestion } from '@work-quiz/shared';
+import {
+  backgroundLabels,
+  formatVideoTimestamp,
+  questionFormatLabels,
+  type PublicQuestion,
+} from '@work-quiz/shared';
 import { QuestionDate } from './QuestionDate';
 
 function adminQuestionTitle(question: PublicQuestion): string {
@@ -47,6 +52,12 @@ export function QuestionDetail({ question }: QuestionDetailProps) {
             <dt>Фон</dt>
             <dd>{backgroundLabels[question.background ?? 'grid']}</dd>
           </div>
+          {question.format === 'video' && question.videoPauseAtMs != null && (
+            <div>
+              <dt>Пауза до ответа</dt>
+              <dd>{formatVideoTimestamp(question.videoPauseAtMs)}</dd>
+            </div>
+          )}
         </dl>
         {question.media &&
           (question.format === 'video' ? (

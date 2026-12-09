@@ -9,6 +9,8 @@ import {
   revealTimeMs,
   rouletteColor,
   roulettePocketCount,
+  videoAnswerDurationMs,
+  videoQuestionDurationMs,
 } from '@work-quiz/shared';
 import { type GameState, getRoundPhotos } from '../game.types';
 import { finishPlayerVote, finishRoulette, openEvent } from './events.rules';
@@ -19,6 +21,7 @@ export function resumeGame(game: GameState, time: number): void {
   const duration = Math.max(0, time - game.pausedAt);
   game.deadline += duration;
   if (game.openedAt != null) game.openedAt += duration;
+  if (game.revealedAt != null) game.revealedAt += duration;
   delete game.pausedAt;
 }
 
@@ -30,7 +33,11 @@ export function revealRound(game: GameState, time: number): void {
     }
   }
   game.phase = 'reveal';
-  game.deadline = time + revealTimeMs;
+  game.revealedAt = time;
+  const answerVideoMs = !game.photoVotes
+    ? videoAnswerDurationMs(question?.videoDurationMs, question?.videoPauseAtMs)
+    : 0;
+  game.deadline = time + revealTimeMs + answerVideoMs;
 }
 
 export function closeAnswers(game: GameState, time: number): void {
@@ -47,7 +54,9 @@ export function openQuestion(game: GameState, time: number): void {
   const question = game.questions[game.questionIndex];
   game.phase = 'question';
   game.openedAt = time;
-  game.deadline = time + questionTimeMs + (question?.videoDurationMs ?? 0);
+  delete game.revealedAt;
+  game.deadline =
+    time + questionTimeMs + videoQuestionDurationMs(question?.videoDurationMs, question?.videoPauseAtMs);
 }
 
 export function openRound(game: GameState, time: number): void {
@@ -59,6 +68,7 @@ export function openRound(game: GameState, time: number): void {
   game.phase = 'prepare';
   game.deadline = time + questionPrepareTimeMs;
   delete game.openedAt;
+  delete game.revealedAt;
 }
 
 export function finishGame(game: GameState, time: number): void {

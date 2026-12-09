@@ -4,9 +4,14 @@ import { stat } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Request, Response } from 'express';
-import { BufferSource, Input, MP4, WEBM } from 'mediabunny';
 import sharp from 'sharp';
 import { QuizHttpError } from '../common/http-error';
+import {
+  inspectVideoBytes,
+  normalizeUploadedVideo,
+  type PreparedVideo,
+  type SupportedVideoExtension,
+} from './video-normalizer';
 
 const MEDIA_TYPES = new Map<string, string>([
   ['.jpg', 'image/jpeg'],
@@ -14,6 +19,7 @@ const MEDIA_TYPES = new Map<string, string>([
   ['.webp', 'image/webp'],
   ['.mp4', 'video/mp4'],
   ['.webm', 'video/webm'],
+  ['.mov', 'video/quicktime'],
 ]);
 
 const RENDITION_SIZES = new Map<string, number>([
@@ -33,9 +39,11 @@ interface ByteRange {
 }
 
 export interface InspectedVideo {
-  readonly extension: 'mp4' | 'webm';
+  readonly extension: SupportedVideoExtension;
   readonly durationMs: number;
 }
+
+export type { PreparedVideo };
 
 function isEnoent(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
@@ -96,22 +104,19 @@ export class MediaService implements OnModuleDestroy {
   }
 
   async inspectVideo(bytes: Buffer): Promise<InspectedVideo> {
-    const input = new Input({ formats: [MP4, WEBM], source: new BufferSource(bytes) });
     try {
-      const format = await input.getFormat();
-      const video = await input.getPrimaryVideoTrack();
-      if (!video || !(await video.getCodecParameterString())) {
-        throw new Error('Missing video track');
-      }
-      const durationMs = Math.ceil(1000 * (await input.computeDuration()));
-      if (!Number.isSafeInteger(durationMs) || durationMs <= 0) {
-        throw new Error('Invalid video duration');
-      }
-      return { extension: format === MP4 ? 'mp4' : 'webm', durationMs };
+      const { extension, durationMs } = await inspectVideoBytes(bytes);
+      return { extension, durationMs };
     } catch {
-      throw new QuizHttpError('Не удалось прочитать видео. Загрузи воспроизводимый MP4 или WebM.');
-    } finally {
-      input.dispose();
+      throw new QuizHttpError('Не удалось прочитать видео. Загрузи воспроизводимый MP4, MOV или WebM.');
+    }
+  }
+
+  async prepareVideo(bytes: Buffer): Promise<PreparedVideo> {
+    try {
+      return await normalizeUploadedVideo(bytes);
+    } catch {
+      throw new QuizHttpError('Не удалось прочитать видео. Загрузи воспроизводимый MP4, MOV или WebM.');
     }
   }
 

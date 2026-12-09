@@ -21,8 +21,8 @@ export const formats: Record<MediaFormatKey, MediaFormatConstraints> = {
   },
   video: {
     label: 'Видео',
-    accept: 'video/mp4,video/webm,.mp4,.webm',
-    description: 'MP4 или WebM до 20 МБ',
+    accept: 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov',
+    description: 'MP4, MOV или WebM до 20 МБ',
     maxBytes: 20 * 1024 ** 2,
   },
 };

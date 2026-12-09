@@ -11,6 +11,7 @@ test('a React draft submits active attachments and previews answers in display o
       text: ' Что происходит? ',
       media: video,
       videoDurationMs: 2500,
+      videoPauseAt: '00:02',
       background: 'graphite',
       backgroundPhoto: photo,
       answerMode: 'choices',
@@ -26,6 +27,7 @@ test('a React draft submits active attachments and previews answers in display o
 
   assert.deepEqual(data.getAll('answer'), ['2', '5']);
   assert.deepEqual(data.getAll('correct'), ['2', '5']);
+  assert.equal(data.get('video-pause-at'), '00:02');
   assert.equal(data.has('question-background'), false);
   assert.equal(data.has('answer-text-2'), false);
   assert.equal(data.has('answer-photo-5'), false);
@@ -37,6 +39,7 @@ test('a React draft submits active attachments and previews answers in display o
     author: 'Автор вопроса',
     media: 'question.mp4',
     videoDurationMs: 2500,
+    videoPauseAtMs: 2000,
     background: 'graphite',
     backgroundPhoto: null,
     answers: ['Вариант 1', 'Включили музыку'],
@@ -46,7 +49,7 @@ test('a React draft submits active attachments and previews answers in display o
   });
 });
 
-test('editing a saved question keeps its attachments, answer order and correct answers', async () => {
+test('editing a saved question keeps its attachments, answer order, video pause time and correct answers', async () => {
   const loadFile = async (name: string): Promise<File> => new File([name], name);
   const draft = await savedQuestionDraft(
     {
@@ -56,6 +59,7 @@ test('editing a saved question keeps its attachments, answer order and correct a
       text: 'Что на видео?',
       media: 'question-media.mp4',
       videoDurationMs: 2600,
+      videoPauseAtMs: 2000,
       background: 'photo',
       backgroundPhoto: 'question-background.jpg',
       answers: [
@@ -70,6 +74,8 @@ test('editing a saved question keeps its attachments, answer order and correct a
   const backgroundMedia = form.get('question-background');
   const answerPhoto = form.get('answer-photo-1');
   assert.equal(draft.videoDurationMs, 2600);
+  assert.equal(draft.videoPauseAt, '00:02');
+  assert.equal(form.get('video-pause-at'), '00:02');
   assert.ok(questionMedia instanceof File);
   assert.ok(backgroundMedia instanceof File);
   assert.ok(answerPhoto instanceof File);
@@ -94,6 +100,8 @@ test('editing a saved question keeps its attachments, answer order and correct a
   );
   const openForm = questionFormData(open, 'Автор');
   const referencePhoto = openForm.get('reference-photo');
+  assert.equal(open.videoPauseAt, '');
+  assert.equal(openForm.has('video-pause-at'), false);
   assert.equal(openForm.get('background'), 'grid');
   assert.equal(openForm.get('answer-mode'), 'photo');
   assert.ok(referencePhoto instanceof File);

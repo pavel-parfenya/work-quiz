@@ -4,6 +4,16 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import {
+  BufferSource,
+  BufferTarget,
+  EncodedPacketSink,
+  EncodedVideoPacketSource,
+  Input,
+  MP4,
+  MovOutputFormat,
+  Output,
+} from 'mediabunny';
 import sharp from 'sharp';
 import {
   finalBetTimeMs,
@@ -14,6 +24,31 @@ import {
 import { extractCookie, startTestApi } from './test-app.helper';
 
 const videoBytes = readFileSync(join(__dirname, 'fixtures/question-tone.mp4'));
+
+async function buildQuickTimeMovFixture(): Promise<Buffer> {
+  const input = new Input({ formats: [MP4], source: new BufferSource(videoBytes) });
+  try {
+    const target = new BufferTarget();
+    const output = new Output({ format: new MovOutputFormat(), target });
+    const videoTrack = await input.getPrimaryVideoTrack();
+    assert.ok(videoTrack && videoTrack.codec);
+    const sink = new EncodedPacketSink(videoTrack);
+    const source = new EncodedVideoPacketSource(videoTrack.codec);
+    output.addVideoTrack(source);
+    const decoderConfig = await videoTrack.getDecoderConfig();
+    await output.start();
+    let first = true;
+    for await (const packet of sink.packets()) {
+      await source.add(packet, first && decoderConfig ? { decoderConfig } : undefined);
+      first = false;
+    }
+    await output.finalize();
+    assert.ok(target.buffer);
+    return Buffer.from(target.buffer);
+  } finally {
+    input.dispose();
+  }
+}
 
 function mediaQuestion(format: 'photo' | 'video', bytes: Buffer, answerPhoto: Buffer): FormData {
   const form = new FormData();
@@ -201,3 +236,155 @@ test('photo and video questions play from saved uploads with current-round acces
   assert.equal((await state()).phase, 'finished');
   assert.equal((await get(videoPath)).status, 404);
 });
+
+test('video questions with a pause timestamp split question and reveal timers and preserve reveal sync across pause', async t => {
+  const photoBytes = await sharp({
+    create: { width: 64, height: 64, channels: 3, background: '#604b8c' },
+  })
+    .png()
+    .toBuffer();
+  const dataDirectory = await mkdtemp(join(tmpdir(), 'work-quiz-video-pause-'));
+  const hostCode = 'organizer-video-pause-test';
+  let time = Date.now();
+  const api = await startTestApi({ dataDirectory, hostCode, now: () => time });
+  t.after(async () => {
+    await api.close();
+    await rm(dataDirectory, { recursive: true, force: true });
+  });
+
+  const get = (path: string, options?: RequestInit) => fetch(`${api.origin}${path}`, options);
+  const author = 'Автор видео';
+  const login = await get('/api/question-author', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: author }),
+  });
+  const authorCookie = extractCookie(login);
+  const upload = (pauseAt: string) => {
+    const form = mediaQuestion('video', videoBytes, photoBytes);
+    form.set('author', author);
+    form.set('video-pause-at', pauseAt);
+    return get('/api/questions', { method: 'POST', headers: { Cookie: authorCookie }, body: form });
+  };
+  const action = (path: string, data: unknown, cookie?: string) =>
+    get(`/api/game/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) },
+      body: JSON.stringify(data),
+    });
+  const state = async (): Promise<GameStateView> => (await get('/api/game')).json();
+
+  assert.equal((await upload('abc')).status, 400);
+  assert.equal((await upload('00:00')).status, 400);
+  assert.equal((await upload('00:04')).status, 400);
+
+  const created = await upload('00:02');
+  assert.equal(created.status, 201);
+  const { id: videoId }: { id: string } = await created.json();
+
+  const saved: { videoDurationMs: number; videoPauseAtMs?: number } = await (
+    await get(`/api/questions/${videoId}`, { headers: { Cookie: authorCookie } })
+  ).json();
+  assert.equal(saved.videoPauseAtMs, 2_000);
+  assert.ok(saved.videoDurationMs > 3_000 && saved.videoDurationMs < 4_000);
+
+  const player = await action('join', { name: 'Женя' });
+  const playerCookie = extractCookie(player);
+  const startedResponse = await action('start', { code: hostCode });
+  assert.equal(startedResponse.status, 200);
+  const organizerCookie = extractCookie(startedResponse);
+  const preparing: GameStateView = await startedResponse.json();
+  assert.equal(preparing.phase, 'prepare');
+
+  time = preparing.deadline ?? time;
+  const questionState = await state();
+  assert.equal(questionState.phase, 'question');
+  assert.ok(questionState.round);
+  assert.equal(questionState.round.videoPauseAtMs, 2_000);
+  assert.equal(questionState.round.revealedAt, undefined);
+  assert.equal((questionState.deadline ?? 0) - (questionState.round.openedAt ?? 0), 30_000 + 2_000);
+
+  time += 5_000;
+  const answered = await action('answer', { questionId: videoId, selected: [0] }, playerCookie);
+  assert.equal(answered.status, 200);
+  const revealState: GameStateView = await answered.json();
+  const expectedRemainingVideoMs = saved.videoDurationMs - 2_000;
+  assert.equal(revealState.phase, 'reveal');
+  assert.ok(revealState.round);
+  assert.equal(revealState.round.videoPauseAtMs, 2_000);
+  assert.equal(revealState.round.revealedAt, time);
+  assert.equal(
+    (revealState.deadline ?? 0) - (revealState.round.revealedAt ?? 0),
+    revealTimeMs + expectedRemainingVideoMs,
+  );
+
+  time += 1_000;
+  const pausedReveal: GameStateView = await (
+    await action('pause', { sessionId: revealState.sessionId, paused: true }, organizerCookie)
+  ).json();
+  assert.equal(pausedReveal.pausedAt, time);
+
+  time += 10_000;
+  const resumedReveal: GameStateView = await (
+    await action('pause', { sessionId: revealState.sessionId, paused: false }, organizerCookie)
+  ).json();
+  assert.equal(resumedReveal.pausedAt, null);
+  assert.equal(resumedReveal.round?.revealedAt, (revealState.round.revealedAt ?? 0) + 10_000);
+  assert.equal(resumedReveal.deadline, (revealState.deadline ?? 0) + 10_000);
+
+  time = (resumedReveal.deadline ?? time) - 1;
+  assert.equal((await state()).phase, 'reveal');
+  time += 1;
+  assert.equal((await state()).phase, 'final-bet');
+});
+
+test('QuickTime MOV videos from iPhone are accepted and served with valid metadata', async t => {
+  const movBytes = await buildQuickTimeMovFixture();
+  const dataDirectory = await mkdtemp(join(tmpdir(), 'work-quiz-mov-'));
+  const api = await startTestApi({ dataDirectory });
+  t.after(async () => {
+    await api.close();
+    await rm(dataDirectory, { recursive: true, force: true });
+  });
+
+  const author = 'Автор iPhone';
+  const login = await fetch(`${api.origin}/api/question-author`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: author }),
+  });
+  const authorCookie = extractCookie(login);
+
+  const form = new FormData();
+  form.set('author', author);
+  form.set('format', 'video');
+  form.set('question-media', new Blob([movBytes], { type: 'video/quicktime' }), 'IMG_0001.MOV');
+  form.append('answer', '1');
+  form.append('answer', '2');
+  form.set('answer-type-1', 'text');
+  form.set('answer-text-1', 'Да');
+  form.set('answer-type-2', 'text');
+  form.set('answer-text-2', 'Нет');
+  form.set('correct', '1');
+
+  const created = await fetch(`${api.origin}/api/questions`, {
+    method: 'POST',
+    headers: { Cookie: authorCookie },
+    body: form,
+  });
+  assert.equal(created.status, 201);
+  const { id }: { id: string } = await created.json();
+
+  const saved: { media: string; videoDurationMs: number } = await (
+    await fetch(`${api.origin}/api/questions/${id}`, { headers: { Cookie: authorCookie } })
+  ).json();
+  assert.match(saved.media, /^question-media\.(?:mp4|mov)$/);
+  assert.ok(saved.videoDurationMs > 3_000 && saved.videoDurationMs < 4_000);
+
+  const mediaResponse = await fetch(`${api.origin}/api/questions/${id}/media/${saved.media}`, {
+    headers: { Cookie: authorCookie, Range: 'bytes=0-15' },
+  });
+  assert.equal(mediaResponse.status, 206);
+  assert.match(mediaResponse.headers.get('content-type') ?? '', /^video\/(?:mp4|quicktime)$/);
+});
+

@@ -43,6 +43,7 @@ export interface GameState {
   questionIndex: number;
   deadline: number | null;
   openedAt?: number;
+  revealedAt?: number;
   finishedAt?: number;
   pausedAt?: number;
   pausedForInactivity?: boolean;

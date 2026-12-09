@@ -23,6 +23,7 @@ export interface PublicQuestion {
   backgroundPhoto: string | null;
   answers: QuestionAnswerOption[];
   videoDurationMs?: number;
+  videoPauseAtMs?: number;
   openAnswer?: QuestionOpenAnswer;
 }
 
@@ -166,7 +167,9 @@ export interface RoundView {
   background: QuestionBackground;
   backgroundPhoto: string | null;
   videoDurationMs?: number;
+  videoPauseAtMs?: number;
   openedAt?: number;
+  revealedAt?: number;
   index: number;
   total: number;
   answers: string[];

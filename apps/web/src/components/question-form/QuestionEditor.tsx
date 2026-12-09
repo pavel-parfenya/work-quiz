@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Card, Dialog, Flex, Heading, Text, VisuallyHidden } from '@radix-ui/themes';
-import { maxUploadBytes } from '@work-quiz/shared';
+import { maxUploadBytes, validateVideoPauseInput } from '@work-quiz/shared';
 import { useCallback, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { newAnswer, questionFormData, type QuestionDraft } from '@/lib/question-draft';
@@ -55,8 +55,18 @@ export function QuestionEditor({
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
 
-  const { format, text, media, videoDurationMs, background, backgroundPhoto, answers, answerMode, referenceText } =
-    draft;
+  const {
+    format,
+    text,
+    media,
+    videoDurationMs,
+    videoPauseAt,
+    background,
+    backgroundPhoto,
+    answers,
+    answerMode,
+    referenceText,
+  } = draft;
   const hasMedia = format !== 'text';
   const onQuestion = mobile && step === 'question';
   const errorFor = (id: string): string => (validation?.id === id ? validation.message : '');
@@ -102,6 +112,10 @@ export function QuestionEditor({
   function validateQuestion(): boolean {
     if (!hasMedia && !text.trim()) return missing('question', 'Напиши текст вопроса.');
     if (hasMedia && !media) return missing('question-media', 'Прикрепи файл вопроса.');
+    if (format === 'video') {
+      const parsedPause = validateVideoPauseInput(videoPauseAt, videoDurationMs || undefined);
+      if (!parsedPause.ok) return missing('video-pause-at', parsedPause.error);
+    }
     if (background === 'photo' && !backgroundPhoto) {
       return missing('background-media', 'Прикрепи картинку для фона.');
     }
