@@ -1,16 +1,30 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Request } from 'express';
+import type { Response } from 'express';
 import { QUIZ_CONFIG, type QuizConfig } from '../../config/quiz-config';
-import { RATE_LIMIT_KEY, type RateLimitPolicy } from '../decorators/auth.decorators';
+import {
+  RATE_LIMIT_KEY,
+  type QuizRequest,
+  type RateLimitKeyScope,
+  type RateLimitPolicy,
+} from '../decorators/auth.decorators';
 import { QuizHttpError } from '../http-error';
 
 interface Bucket {
-  count: number;
-  resetAt: number;
+  timestamps: number[];
+  expiresAt: number;
 }
 
 const MAX_BUCKETS = 10_000;
+const DEFAULT_RATE_LIMIT_MESSAGE = 'Слишком много попыток. Попробуй позже.';
+
+function resolveSubject(request: QuizRequest, scope: RateLimitKeyScope): string {
+  if (scope === 'author' && request.quizAuthor?.ownerKey) {
+    return `author:${request.quizAuthor.ownerKey}`;
+  }
+  const clientIp = request.ip || request.socket.remoteAddress || 'unknown';
+  return `ip:${clientIp}`;
+}
 
 @Injectable()
 export class RateLimitGuard implements CanActivate {
@@ -30,30 +44,38 @@ export class RateLimitGuard implements CanActivate {
     ]);
     if (!policy) return true;
 
-    const request = context.switchToHttp().getRequest<Request>();
-    const clientIp = request.ip || request.socket.remoteAddress || 'unknown';
-    const key = `${policy.keyPrefix}:${clientIp}`;
+    const http = context.switchToHttp();
+    const request = http.getRequest<QuizRequest>();
+    const response = http.getResponse<Response>();
+    const subject = resolveSubject(request, policy.scope ?? 'ip');
+    const key = `${policy.keyPrefix}:${subject}`;
     const now = this.config.now();
     const windowMs = policy.windowMs ?? this.config.rateLimitWindowMs;
+    const cutoff = now - windowMs;
 
     const existing = this.buckets.get(key);
-    if (!existing || existing.resetAt <= now) {
-      this.evictIfNeeded(now);
-      this.buckets.set(key, { count: 1, resetAt: now + windowMs });
-      return true;
+    const recent = existing ? existing.timestamps.filter(timestamp => timestamp > cutoff) : [];
+
+    if (recent.length >= policy.limit) {
+      const oldestInWindow = recent[0] ?? now;
+      const retryAfterSeconds = Math.max(1, Math.ceil((oldestInWindow + windowMs - now) / 1000));
+      response.setHeader('Retry-After', String(retryAfterSeconds));
+      this.buckets.set(key, { timestamps: recent, expiresAt: oldestInWindow + windowMs });
+      throw new QuizHttpError(policy.message ?? DEFAULT_RATE_LIMIT_MESSAGE, 429);
     }
 
-    if (existing.count >= policy.limit) {
-      throw new QuizHttpError('Слишком много попыток. Попробуй позже.', 429);
+    if (!existing) {
+      this.evictIfNeeded(now);
     }
-    existing.count += 1;
+    recent.push(now);
+    this.buckets.set(key, { timestamps: recent, expiresAt: now + windowMs });
     return true;
   }
 
   private evictIfNeeded(now: number): void {
     if (this.buckets.size < MAX_BUCKETS) return;
     for (const [key, bucket] of this.buckets) {
-      if (bucket.resetAt <= now) this.buckets.delete(key);
+      if (bucket.expiresAt <= now) this.buckets.delete(key);
     }
     if (this.buckets.size >= MAX_BUCKETS) {
       const oldest = this.buckets.keys().next().value;

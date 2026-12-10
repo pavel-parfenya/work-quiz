@@ -9,10 +9,14 @@ export const RATE_LIMIT_KEY = 'quiz:rate_limit';
 
 export type RequiredAuthRole = 'admin' | 'author' | 'player';
 
+export type RateLimitKeyScope = 'ip' | 'author';
+
 export interface RateLimitPolicy {
   readonly limit: number;
   readonly windowMs?: number;
   readonly keyPrefix: string;
+  readonly scope?: RateLimitKeyScope;
+  readonly message?: string;
 }
 
 export interface QuizRequest extends Request {

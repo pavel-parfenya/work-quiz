@@ -217,3 +217,67 @@ test('production config fails fast when default or empty credentials are used', 
     else process.env.QUIZ_HOST_CODE = prevEnv.QUIZ_HOST_CODE;
   }
 });
+
+test('question creation enforces max 8 questions per minute per author without blocking other authors', async t => {
+  const dataDirectory = await mkdtemp(join(tmpdir(), 'work-quiz-question-spam-'));
+  let now = 1_700_000_000_000;
+  const api = await startTestApi({
+    dataDirectory,
+    rateLimitEnabled: true,
+    rateLimitWindowMs: 60_000,
+    now: () => now,
+  });
+  t.after(async () => {
+    await api.close();
+    await rm(dataDirectory, { recursive: true, force: true });
+  });
+
+  const signIn = async (name: string): Promise<string> => {
+    const res = await fetch(`${api.origin}/api/question-author`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    assert.equal(res.status, 200);
+    return extractCookie(res);
+  };
+
+  const createQuestion = (author: string, cookie: string, index: number) => {
+    const form = new FormData();
+    form.set('author', author);
+    form.set('format', 'text');
+    form.set('question', `Вопрос #${index} от ${author}`);
+    form.set('answer-mode', 'text');
+    form.set('reference-text', `Ответ ${index}`);
+    return fetch(`${api.origin}/api/questions`, {
+      method: 'POST',
+      headers: { Cookie: cookie },
+      body: form,
+    });
+  };
+
+  const authorA = await signIn('Спамер');
+  const authorB = await signIn('Коллега');
+
+  for (let i = 1; i <= 8; i += 1) {
+    now += 1_000;
+    const res = await createQuestion('Спамер', authorA, i);
+    assert.equal(res.status, 201, `Expected 201 on question #${i}`);
+  }
+
+  const ninth = await createQuestion('Спамер', authorA, 9);
+  assert.equal(ninth.status, 429);
+  const retryAfter = Number(ninth.headers.get('retry-after'));
+  assert.ok(Number.isFinite(retryAfter) && retryAfter > 0 && retryAfter <= 60);
+  const ninthBody: { error: string } = await ninth.json();
+  assert.match(ninthBody.error, /8 вопросов в минуту/);
+
+  // Another person from the same IP is unaffected.
+  const otherPerson = await createQuestion('Коллега', authorB, 1);
+  assert.equal(otherPerson.status, 201);
+
+  // Rolling window frees a slot once the oldest submission is over 60 seconds old.
+  now += 53_000;
+  const afterWindow = await createQuestion('Спамер', authorA, 10);
+  assert.equal(afterWindow.status, 201);
+});

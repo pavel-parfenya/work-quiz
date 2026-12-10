@@ -14,6 +14,7 @@ export async function createApiApp(configInput: QuizConfigInput | QuizConfig = {
 
   const expressApp = express();
   expressApp.disable('x-powered-by');
+  expressApp.set('trust proxy', 'loopback, linklocal, uniquelocal');
   expressApp.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');

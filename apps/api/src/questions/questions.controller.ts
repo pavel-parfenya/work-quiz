@@ -13,7 +13,7 @@ import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import type { AuthorQuestionSummary, PublicQuestion } from '@work-quiz/shared';
 import type { AuthenticatedAuthor } from '../auth/author-auth.service';
-import { CurrentAuthor, RequireAuthor } from '../common/decorators/auth.decorators';
+import { CurrentAuthor, RateLimit, RequireAuthor } from '../common/decorators/auth.decorators';
 import { QuizHttpError } from '../common/http-error';
 import { readQuestionMultipartForm } from '../common/utils/multipart.util';
 import { assertAttachmentFilename, assertUuidParam } from '../common/utils/validation.util';
@@ -24,6 +24,8 @@ import { QuestionParserService } from './question-parser.service';
 import { extractQuestionAttachments, QuestionsRepository } from './questions.repository';
 
 const AUTHOR_SIGN_IN_ERROR = 'Войди по никнейму, чтобы работать с вопросами.';
+const QUESTION_SPAM_LIMIT_PER_MINUTE = 8;
+const QUESTION_SPAM_WINDOW_MS = 60_000;
 
 @RequireAuthor()
 @Controller('api/questions')
@@ -76,6 +78,13 @@ export class QuestionsController {
     await this.mediaService.sendMedia(request, response, filepath);
   }
 
+  @RateLimit({
+    keyPrefix: 'question-create',
+    limit: QUESTION_SPAM_LIMIT_PER_MINUTE,
+    windowMs: QUESTION_SPAM_WINDOW_MS,
+    scope: 'author',
+    message: 'Слишком много вопросов подряд. Можно отправлять максимум 8 вопросов в минуту.',
+  })
   @Post()
   @HttpCode(201)
   async createQuestion(
