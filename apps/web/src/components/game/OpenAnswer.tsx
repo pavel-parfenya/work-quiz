@@ -84,7 +84,7 @@ export function OpenAnswer({
                   const file = event.currentTarget.files?.[0];
                   event.currentTarget.value = '';
                   if (!file) return;
-                  if (!file.size || file.size > formats.photo.maxBytes) {
+                  if (!file.size || file.size > (formats.photo.sourceMaxBytes ?? formats.photo.maxBytes)) {
                     onError(`Проверь размер файла. ${formats.photo.description}.`);
                     return;
                   }

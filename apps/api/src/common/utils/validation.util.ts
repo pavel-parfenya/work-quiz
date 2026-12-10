@@ -42,10 +42,37 @@ export function resolveSafeBaseOrigin(publicOrigin: string | null, hostHeader?: 
 
 export type SupportedPhotoExtension = 'jpg' | 'png' | 'webp';
 
+const HEIC_BRANDS = new Set([
+  'heic',
+  'heix',
+  'hevc',
+  'hevx',
+  'mif1',
+  'msf1',
+  'heim',
+  'heis',
+  'hevm',
+  'hevs',
+]);
+
 export function photoExtensionFromMagicBytes(bytes: Buffer): SupportedPhotoExtension | null {
   const signature = (start: number, end: number): string => bytes.toString('latin1', start, end);
   if (signature(0, 3) === '\xff\xd8\xff') return 'jpg';
   if (signature(0, 8) === '\x89PNG\r\n\x1a\n') return 'png';
   if (signature(0, 4) === 'RIFF' && signature(8, 12) === 'WEBP') return 'webp';
   return null;
+}
+
+export function isHeicMagicBytes(bytes: Buffer): boolean {
+  if (bytes.length < 16 || bytes.toString('latin1', 4, 8) !== 'ftyp') return false;
+  const majorBrand = bytes.toString('latin1', 8, 12).toLowerCase();
+  if (HEIC_BRANDS.has(majorBrand)) return true;
+  const declaredBoxSize = bytes.readUInt32BE(0);
+  const boxEnd = Math.min(bytes.length, declaredBoxSize >= 16 ? declaredBoxSize : bytes.length, 64);
+  for (let offset = 16; offset + 4 <= boxEnd; offset += 4) {
+    if (HEIC_BRANDS.has(bytes.toString('latin1', offset, offset + 4).toLowerCase())) {
+      return true;
+    }
+  }
+  return false;
 }

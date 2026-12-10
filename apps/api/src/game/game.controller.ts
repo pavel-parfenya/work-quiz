@@ -84,7 +84,7 @@ async function parseJoinRequest(request: Request): Promise<JoinInput> {
   return { ...player, photo };
 }
 
-async function parseAnswerRequest(request: Request): Promise<AnswerInput> {
+async function parseAnswerRequest(request: Request, mediaService: MediaService): Promise<AnswerInput> {
   if (!isMultipartRequest(request)) {
     const body = readJsonRecord(request);
     return {
@@ -93,15 +93,15 @@ async function parseAnswerRequest(request: Request): Promise<AnswerInput> {
       responseText: body.responseText,
     };
   }
-  const { maxBytes, description } = formats.photo;
+  const { maxBytes, sourceMaxBytes, description } = formats.photo;
+  const acceptedMaxBytes = sourceMaxBytes ?? maxBytes;
   const message = `Прикрепи фото в подходящем формате. ${description}.`;
-  const form = await readMultipartFormData(request, maxBytes + 4096, message);
+  const form = await readMultipartFormData(request, acceptedMaxBytes + 4096, message);
   const file = form.get('photo');
   if (!(file instanceof File) || !file.size) throw new QuizHttpError(message);
-  if (file.size > maxBytes) throw new QuizHttpError(message, 413);
-  const bytes = Buffer.from(await file.arrayBuffer());
-  const extension = photoExtensionFromMagicBytes(bytes);
-  if (!extension) throw new QuizHttpError(message);
+  if (file.size > acceptedMaxBytes) throw new QuizHttpError(message, 413);
+  const rawBytes = Buffer.from(await file.arrayBuffer());
+  const { bytes, extension } = await mediaService.preparePhoto(rawBytes, maxBytes, message);
   return {
     questionId: form.get('question-id'),
     responsePhoto: { bytes, extension },
@@ -304,7 +304,7 @@ export class GameController {
     @CurrentPlayerToken() token: string,
     @Req() request: Request,
   ): Promise<GameStateView> {
-    const input = await parseAnswerRequest(request);
+    const input = await parseAnswerRequest(request, this.mediaService);
     const state = await this.gameService.answer(input, token);
     return this.withServerTime(state);
   }

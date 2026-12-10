@@ -39,7 +39,8 @@ export function UploadField({
     const selected = input.files?.[0];
     input.value = '';
     if (!selected) return;
-    if (selected.size > constraints.maxBytes || !selected.size) {
+    const maxSourceBytes = constraints.sourceMaxBytes ?? constraints.maxBytes;
+    if (selected.size > maxSourceBytes || !selected.size) {
       if (format === 'video') onChange(null);
       setError(`Проверь размер файла «${selected.name}». ${constraints.description}.`);
       return;

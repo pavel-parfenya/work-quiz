@@ -11,7 +11,6 @@ import {
   type QuestionAnswerOption,
 } from '@work-quiz/shared';
 import { QuizHttpError } from '../common/http-error';
-import { photoExtensionFromMagicBytes } from '../common/utils/validation.util';
 import { MediaService } from '../media/media.service';
 import type { AttachmentFile, ParsedQuestionPayload } from './questions.repository';
 
@@ -61,19 +60,26 @@ export class QuestionParserService {
 
     const readAttachment = async (field: string, format: MediaFormatKey, label: string): Promise<string> => {
       const file = form.get(field);
-      const { maxBytes, description } = formats[format];
-      if (!(file instanceof File) || !file.size || file.size > maxBytes) {
+      const { maxBytes, sourceMaxBytes, description } = formats[format];
+      const acceptedMaxBytes = sourceMaxBytes ?? maxBytes;
+      if (!(file instanceof File) || !file.size || file.size > acceptedMaxBytes) {
         throw new QuizHttpError(`${label}. Добавьте файл подходящего размера. ${description}.`);
       }
       const rawBytes = Buffer.from(await file.arrayBuffer());
-      const video = format === 'video' ? await this.mediaService.prepareVideo(rawBytes) : null;
-      const extension = video?.extension ?? photoExtensionFromMagicBytes(rawBytes);
-      if (!extension) {
-        throw new QuizHttpError(`${label}. Проверьте формат файла. ${description}.`);
+      if (format === 'video') {
+        const video = await this.mediaService.prepareVideo(rawBytes);
+        const filename = `${field}${fileSuffix}.${video.extension}`;
+        files.push({ filename, bytes: video.bytes });
+        videoDurationMs = video.durationMs;
+        return filename;
       }
-      const filename = `${field}${fileSuffix}.${extension}`;
-      files.push({ filename, bytes: video?.bytes ?? rawBytes });
-      if (video) videoDurationMs = video.durationMs;
+      const photo = await this.mediaService.preparePhoto(
+        rawBytes,
+        maxBytes,
+        `${label}. Проверьте формат файла. ${description}.`,
+      );
+      const filename = `${field}${fileSuffix}.${photo.extension}`;
+      files.push({ filename, bytes: photo.bytes });
       return filename;
     };
 

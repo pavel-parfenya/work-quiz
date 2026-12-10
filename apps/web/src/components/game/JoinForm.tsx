@@ -49,7 +49,7 @@ export function JoinForm({ pending, submit }: JoinFormProps) {
     input.value = '';
     if (!file) return;
     if (file.size > maxAvatarSourceBytes || !file.size) {
-      setPhotoError('Выбери фото до 20 МБ.');
+      setPhotoError('Выбери фото до 30 МБ.');
       return;
     }
     setPhotoError('');

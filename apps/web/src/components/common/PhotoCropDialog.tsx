@@ -9,8 +9,14 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
-import { useObjectUrl } from '@/hooks/use-object-url';
-import { clampPosition, cropBounds, drawCrop, saveCrop, type CropPosition } from '@/lib/photo-crop';
+import {
+  clampPosition,
+  cropBounds,
+  decodePhotoFile,
+  drawCrop,
+  saveCrop,
+  type CropPosition,
+} from '@/lib/photo-crop';
 import { ErrorMessage } from './ErrorMessage';
 
 type CropShape = 'original' | 'square' | 'wide' | 'tall';
@@ -46,7 +52,6 @@ export interface PhotoCropDialogProps {
 
 export function PhotoCropDialog({ source, avatar = false, onCancel, onSave }: PhotoCropDialogProps) {
   const { file, input } = source;
-  const url = useObjectUrl(file);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [shape, setShape] = useState<CropShape>(avatar ? 'square' : 'original');
   const [zoom, setZoom] = useState(1);
@@ -58,23 +63,22 @@ export function PhotoCropDialog({ source, avatar = false, onCancel, onSave }: Ph
   const drag = useRef<CropPosition | null>(null);
 
   useEffect(() => {
-    if (!url) return;
     let active = true;
-    const photo = new Image();
-    photo.src = url;
-    photo
-      .decode()
-      .then(() => {
-        if (!photo.naturalWidth || !photo.naturalHeight) throw new Error('Empty image');
+    const controller = new AbortController();
+    decodePhotoFile(file, controller.signal)
+      .then(photo => {
         if (active) setImage(photo);
       })
       .catch(() => {
-        if (active) setError('Не удалось открыть фото. Попробуй другую картинку.');
+        if (active && !controller.signal.aborted) {
+          setError('Не удалось открыть фото. Попробуй другую картинку.');
+        }
       });
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [url]);
+  }, [file]);
 
   const ratio = image
     ? shape === 'original'

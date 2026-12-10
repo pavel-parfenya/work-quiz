@@ -5,7 +5,13 @@ import { extname } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Request, Response } from 'express';
 import sharp from 'sharp';
+import { formats } from '@work-quiz/shared';
 import { QuizHttpError } from '../common/http-error';
+import {
+  convertHeicBytesToJpeg,
+  normalizeUploadedPhoto,
+  type PreparedPhoto,
+} from './photo-normalizer';
 import {
   inspectVideoBytes,
   normalizeUploadedVideo,
@@ -43,7 +49,7 @@ export interface InspectedVideo {
   readonly durationMs: number;
 }
 
-export type { PreparedVideo };
+export type { PreparedPhoto, PreparedVideo };
 
 function isEnoent(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
@@ -76,7 +82,7 @@ export class MediaService implements OnModuleDestroy {
     const cached = this.renditions.get(key);
     if (cached) return cached.bytes;
 
-    const image = sharp(filename, { limitInputPixels: 40_000_000 });
+    const image = sharp(filename, { limitInputPixels: 64_000_000 });
     const rendition = image
       .metadata()
       .then(async ({ width = 0, height = 0, pages = 1 }) => {
@@ -117,6 +123,22 @@ export class MediaService implements OnModuleDestroy {
       return await normalizeUploadedVideo(bytes);
     } catch {
       throw new QuizHttpError('Не удалось прочитать видео. Загрузи воспроизводимый MP4, MOV или WebM.');
+    }
+  }
+
+  async preparePhoto(bytes: Buffer, maxBytes: number, errorMessage: string): Promise<PreparedPhoto> {
+    try {
+      return await normalizeUploadedPhoto(bytes, maxBytes);
+    } catch {
+      throw new QuizHttpError(errorMessage);
+    }
+  }
+
+  async convertHeicToJpeg(bytes: Buffer): Promise<Buffer> {
+    try {
+      return await convertHeicBytesToJpeg(bytes, formats.photo.maxBytes);
+    } catch {
+      throw new QuizHttpError('Не удалось открыть HEIC-фото. Попробуй другую картинку.');
     }
   }
 

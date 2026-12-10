@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@work-quiz/shared'],
   poweredByHeader: false,
   experimental: {
-    proxyClientMaxBodySize: '30mb',
+    proxyClientMaxBodySize: '32mb',
   },
 };
 

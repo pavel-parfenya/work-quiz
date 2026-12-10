@@ -3,6 +3,7 @@ export interface MediaFormatConstraints {
   readonly accept: string;
   readonly description: string;
   readonly maxBytes: number;
+  readonly sourceMaxBytes?: number;
 }
 
 export type MediaFormatKey = 'photo' | 'video';
@@ -12,12 +13,15 @@ export type AnswerMode = 'choices' | 'text' | 'photo';
 export type OpenAnswerType = 'text' | 'photo';
 export type RouletteColor = 'red' | 'black' | 'zero';
 
+export const maxPhotoSourceBytes = 30 * 1024 ** 2;
+
 export const formats: Record<MediaFormatKey, MediaFormatConstraints> = {
   photo: {
     label: 'Фото',
-    accept: 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp',
-    description: 'JPG, PNG или WebP до 5 МБ',
+    accept: 'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif',
+    description: 'JPG, PNG, WebP или HEIC до 30 МБ',
     maxBytes: 5 * 1024 ** 2,
+    sourceMaxBytes: maxPhotoSourceBytes,
   },
   video: {
     label: 'Видео',

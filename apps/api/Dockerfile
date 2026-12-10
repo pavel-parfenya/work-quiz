@@ -26,7 +26,7 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ffmpeg \
+  && apt-get install -y --no-install-recommends ffmpeg libheif-examples \
   && rm -rf /var/lib/apt/lists/* \
   && npm ci --omit=dev --workspace @work-quiz/shared --workspace @work-quiz/api --include-workspace-root \
   && mkdir -p /app/data \
