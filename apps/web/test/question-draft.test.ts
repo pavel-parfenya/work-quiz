@@ -10,6 +10,8 @@ test('a React draft submits active attachments and previews answers in display o
       format: 'video',
       text: ' Что происходит? ',
       media: video,
+      separateAnswerMedia: false,
+      answerMedia: null,
       videoDurationMs: 2500,
       videoPauseAt: '00:02',
       background: 'graphite',
@@ -108,3 +110,86 @@ test('editing a saved question keeps its attachments, answer order, video pause 
   assert.equal(referencePhoto.name, 'reference-photo.jpg');
   assert.deepEqual(openForm.getAll('answer'), []);
 });
+
+test('photo question draft serializes, previews and reloads separate answer photo only when enabled', async () => {
+  const questionPhoto = new File(['question'], 'question.jpg', { type: 'image/jpeg' });
+  const answerPhoto = new File(['answer'], 'answer.jpg', { type: 'image/jpeg' });
+
+  const withSeparate = questionFormData(
+    {
+      format: 'photo',
+      text: 'Угадай кадр',
+      media: questionPhoto,
+      separateAnswerMedia: true,
+      answerMedia: answerPhoto,
+      videoDurationMs: 0,
+      videoPauseAt: '',
+      background: 'grid',
+      backgroundPhoto: null,
+      answerMode: 'choices',
+      referenceText: '',
+      referencePhoto: null,
+      answers: [
+        { id: '1', type: 'text', value: 'Один', photo: null, correct: true },
+        { id: '2', type: 'text', value: 'Два', photo: null, correct: false },
+      ],
+    },
+    'Автор',
+  );
+  assert.equal(withSeparate.get('separate-answer-media'), 'true');
+  assert.equal(withSeparate.get('question-answer-media'), answerPhoto);
+
+  const previewWithAnswer = previewDraft(withSeparate, 0, entry => (entry instanceof File ? entry.name : entry));
+  assert.equal(previewWithAnswer.media, 'question.jpg');
+  assert.equal(previewWithAnswer.answerMedia, 'answer.jpg');
+
+  const withoutSeparate = questionFormData(
+    {
+      format: 'photo',
+      text: 'Угадай кадр',
+      media: questionPhoto,
+      separateAnswerMedia: false,
+      answerMedia: answerPhoto,
+      videoDurationMs: 0,
+      videoPauseAt: '',
+      background: 'grid',
+      backgroundPhoto: null,
+      answerMode: 'choices',
+      referenceText: '',
+      referencePhoto: null,
+      answers: [
+        { id: '1', type: 'text', value: 'Один', photo: null, correct: true },
+        { id: '2', type: 'text', value: 'Два', photo: null, correct: false },
+      ],
+    },
+    'Автор',
+  );
+  assert.equal(withoutSeparate.has('separate-answer-media'), false);
+  assert.equal(withoutSeparate.has('question-answer-media'), false);
+
+  const previewSingle = previewDraft(withoutSeparate, 0, entry => (entry instanceof File ? entry.name : entry));
+  assert.equal(previewSingle.media, 'question.jpg');
+  assert.equal('answerMedia' in previewSingle, false);
+
+  const loadFile = async (name: string): Promise<File> => new File([name], name);
+  const reloaded = await savedQuestionDraft(
+    {
+      id: 'q-photo',
+      submittedAt: '2026-01-01T00:00:00.000Z',
+      format: 'photo',
+      text: 'Кто это?',
+      media: 'question-media.jpg',
+      answerMedia: 'question-answer-media.jpg',
+      background: 'grid',
+      backgroundPhoto: null,
+      answers: [
+        { text: 'А', correct: true },
+        { text: 'Б', correct: false },
+      ],
+    },
+    loadFile,
+  );
+  assert.equal(reloaded.separateAnswerMedia, true);
+  assert.equal(reloaded.answerMedia?.name, 'question-answer-media.jpg');
+});
+

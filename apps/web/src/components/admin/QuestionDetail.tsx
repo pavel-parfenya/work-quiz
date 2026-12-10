@@ -23,7 +23,7 @@ export function QuestionDetail({ question }: QuestionDetailProps) {
   const attachment = (filename: string): string =>
     `/admin/api/questions/${question.id}/media/${encodeURIComponent(filename)}`;
   const { openAnswer } = question;
-  const hasRevealableOpenAnswer = Boolean(openAnswer?.text || openAnswer?.photo);
+  const hasRevealableOpenAnswer = Boolean(openAnswer?.text || openAnswer?.photo || question.answerMedia);
 
   return (
     <>
@@ -55,6 +55,12 @@ export function QuestionDetail({ question }: QuestionDetailProps) {
             <dt>Фон</dt>
             <dd>{backgroundLabels[question.background ?? 'grid']}</dd>
           </div>
+          {question.format === 'photo' && question.answerMedia && (
+            <div>
+              <dt>Фото ответа</dt>
+              <dd>Отдельное</dd>
+            </div>
+          )}
           {question.format === 'video' && question.videoPauseAtMs != null && (
             <div>
               <dt>Пауза до ответа</dt>
@@ -96,6 +102,14 @@ export function QuestionDetail({ question }: QuestionDetailProps) {
               </label>
             )}
           </div>
+          {question.answerMedia && showCorrectAnswer && (
+            <div className="admin-answer">
+              <Text as="p" m="0" weight="medium">
+                Фото ответа
+              </Text>
+              <img src={attachment(question.answerMedia)} alt="Фото ответа" />
+            </div>
+          )}
           {openAnswer ? (
             <div className="admin-answer">
               <Text as="p" m="0" weight="medium">

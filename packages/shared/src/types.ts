@@ -19,6 +19,7 @@ export interface PublicQuestion {
   format: QuestionFormat;
   text: string;
   media: string | null;
+  answerMedia?: string | null;
   background?: QuestionBackground;
   backgroundPhoto: string | null;
   answers: QuestionAnswerOption[];
@@ -168,6 +169,7 @@ export interface RoundView {
   author?: string;
   format: QuestionFormat;
   media: string | null;
+  answerMedia?: string | null;
   background: QuestionBackground;
   backgroundPhoto: string | null;
   videoDurationMs?: number;

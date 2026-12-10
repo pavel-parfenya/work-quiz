@@ -144,6 +144,7 @@ function buildRoundView(game: GameState, player: PlayerRecord | undefined): Roun
     author,
     format,
     media,
+    answerMedia,
     background,
     backgroundPhoto,
     answers,
@@ -185,6 +186,7 @@ function buildRoundView(game: GameState, player: PlayerRecord | undefined): Roun
   if (game.phase === 'reveal') {
     if (game.revealedAt !== undefined) round.revealedAt = game.revealedAt;
     round.correct = answers.flatMap((answer, index) => (answer.correct ? [index] : []));
+    if (format === 'photo' && answerMedia) round.answerMedia = mediaUrl(id, answerMedia);
     if (openAnswer?.type === 'text') round.referenceText = openAnswer.text;
     if (openAnswer?.type === 'photo') round.referencePhoto = mediaUrl(id, openAnswer.photo);
   }

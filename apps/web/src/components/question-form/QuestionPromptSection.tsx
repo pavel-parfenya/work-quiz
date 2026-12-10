@@ -1,6 +1,6 @@
 'use client';
 
-import { SegmentedControl, Text, TextArea, TextField } from '@radix-ui/themes';
+import { Checkbox, SegmentedControl, Text, TextArea, TextField } from '@radix-ui/themes';
 import { formatVideoTimestamp, isQuestionFormat } from '@work-quiz/shared';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import type { QuestionDraft } from '@/lib/question-draft';
@@ -27,7 +27,17 @@ export function QuestionPromptSection({
   errorFor,
   onUpdate,
 }: QuestionPromptSectionProps) {
-  const { format, text, media, videoDurationMs, videoPauseAt, background, backgroundPhoto } = draft;
+  const {
+    format,
+    text,
+    media,
+    separateAnswerMedia,
+    answerMedia,
+    videoDurationMs,
+    videoPauseAt,
+    background,
+    backgroundPhoto,
+  } = draft;
   const hasMedia = format !== 'text';
   const pauseError = errorFor('video-pause-at');
 
@@ -43,7 +53,14 @@ export function QuestionPromptSection({
             value={format}
             onValueChange={next => {
               if (isQuestionFormat(next)) {
-                onUpdate({ format: next, media: null, videoDurationMs: 0, videoPauseAt: '' });
+                onUpdate({
+                  format: next,
+                  media: null,
+                  separateAnswerMedia: false,
+                  answerMedia: null,
+                  videoDurationMs: 0,
+                  videoPauseAt: '',
+                });
               }
             }}
           >
@@ -75,17 +92,48 @@ export function QuestionPromptSection({
         </div>
       </div>
       {format !== 'text' && (
-        <UploadField
-          key={format}
-          id="question-media"
-          label="Файл вопроса"
-          title="Прикрепить файл"
-          format={format}
-          file={media}
-          validation={errorFor('question-media')}
-          onChange={nextMedia => onUpdate({ media: nextMedia, videoDurationMs: 0 })}
-          onDuration={nextDuration => onUpdate({ videoDurationMs: nextDuration })}
-        />
+        <div className="question-media-fields">
+          <UploadField
+            key={format}
+            id="question-media"
+            label={format === 'photo' && separateAnswerMedia ? 'Фото вопроса' : 'Файл вопроса'}
+            title={
+              format === 'photo' && separateAnswerMedia
+                ? 'Прикрепить фото вопроса'
+                : 'Прикрепить файл'
+            }
+            format={format}
+            file={media}
+            validation={errorFor('question-media')}
+            onChange={nextMedia => onUpdate({ media: nextMedia, videoDurationMs: 0 })}
+            onDuration={nextDuration => onUpdate({ videoDurationMs: nextDuration })}
+          />
+          {format === 'photo' && (
+            <>
+              <Text as="label" className="answer-media-toggle" size="2" weight="medium">
+                <Checkbox
+                  id="separate-answer-media"
+                  checked={separateAnswerMedia}
+                  onCheckedChange={checked =>
+                    onUpdate({ separateAnswerMedia: checked === true })
+                  }
+                />
+                Фото вопроса и ответа отличаются
+              </Text>
+              {separateAnswerMedia && (
+                <UploadField
+                  id="question-answer-media"
+                  label="Фото ответа"
+                  title="Прикрепить фото ответа"
+                  format="photo"
+                  file={answerMedia}
+                  validation={errorFor('question-answer-media')}
+                  onChange={nextAnswerMedia => onUpdate({ answerMedia: nextAnswerMedia })}
+                />
+              )}
+            </>
+          )}
+        </div>
       )}
       {format === 'video' && (
         <div className="video-pause-field">

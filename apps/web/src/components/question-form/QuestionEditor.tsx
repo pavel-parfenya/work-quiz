@@ -59,6 +59,8 @@ export function QuestionEditor({
     format,
     text,
     media,
+    separateAnswerMedia,
+    answerMedia,
     videoDurationMs,
     videoPauseAt,
     background,
@@ -111,7 +113,15 @@ export function QuestionEditor({
 
   function validateQuestion(): boolean {
     if (!hasMedia && !text.trim()) return missing('question', 'Напиши текст вопроса.');
-    if (hasMedia && !media) return missing('question-media', 'Прикрепи файл вопроса.');
+    if (hasMedia && !media) {
+      return missing(
+        'question-media',
+        format === 'photo' && separateAnswerMedia ? 'Прикрепи фото вопроса.' : 'Прикрепи файл вопроса.',
+      );
+    }
+    if (format === 'photo' && separateAnswerMedia && !answerMedia) {
+      return missing('question-answer-media', 'Прикрепи фото ответа.');
+    }
     if (format === 'video') {
       const parsedPause = validateVideoPauseInput(videoPauseAt, videoDurationMs || undefined);
       if (!parsedPause.ok) return missing('video-pause-at', parsedPause.error);

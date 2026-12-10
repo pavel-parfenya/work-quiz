@@ -39,6 +39,7 @@ function parsePreviewDraft(raw: unknown): PreviewDraftPayload | null {
   const text = record.get('text');
   const author = record.get('author');
   const media = record.get('media');
+  const answerMedia = record.get('answerMedia');
   const videoDurationMs = record.get('videoDurationMs');
   const videoPauseAtMs = record.get('videoPauseAtMs');
   const background = record.get('background');
@@ -56,6 +57,7 @@ function parsePreviewDraft(raw: unknown): PreviewDraftPayload | null {
     typeof text !== 'string' ||
     typeof author !== 'string' ||
     (media !== null && typeof media !== 'string') ||
+    (answerMedia !== undefined && answerMedia !== null && typeof answerMedia !== 'string') ||
     typeof videoDurationMs !== 'number' ||
     (videoPauseAtMs !== undefined && typeof videoPauseAtMs !== 'number') ||
     !isQuestionBackground(background) ||
@@ -73,6 +75,7 @@ function parsePreviewDraft(raw: unknown): PreviewDraftPayload | null {
     text,
     author,
     media,
+    ...(typeof answerMedia === 'string' && { answerMedia }),
     videoDurationMs,
     ...(videoPauseAtMs !== undefined && { videoPauseAtMs }),
     background,

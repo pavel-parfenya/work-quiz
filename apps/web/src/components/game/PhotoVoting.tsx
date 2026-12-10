@@ -151,6 +151,14 @@ export function PhotoVoting({
           </fieldset>
         </div>
       )}
+      {revealed && round.answerMedia && (
+        <figure className="open-answer photo-vote-reference">
+          <img src={imageSource(round.answerMedia)} decoding="async" alt="Фото ответа" />
+          <Text asChild size="2">
+            <figcaption>Фото ответа</figcaption>
+          </Text>
+        </figure>
+      )}
       {revealed && round.referencePhoto && (
         <figure className="open-answer photo-vote-reference">
           <img src={imageSource(round.referencePhoto)} decoding="async" alt="" />

@@ -100,7 +100,10 @@ export class GameAssetsService {
         }
         return this.questionsRepository.attachmentPath(id, filename);
       }
-      const revealedReference = game.phase === 'reveal' && question?.openAnswer?.photo === filename;
+      const revealedReference =
+        game.phase === 'reveal' &&
+        (question?.openAnswer?.photo === filename ||
+          (question?.format === 'photo' && question.answerMedia === filename));
       const isRoundAttachment =
         revealedReference ||
         question?.media === filename ||

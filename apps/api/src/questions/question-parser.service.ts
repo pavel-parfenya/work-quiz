@@ -101,6 +101,12 @@ export class QuestionParserService {
     }
 
     const media = rawFormat === 'text' ? null : await readAttachment('question-media', rawFormat, 'Вопрос');
+    const wantsAnswerMedia =
+      rawFormat === 'photo' &&
+      (form.get('separate-answer-media') === 'true' || form.has('question-answer-media'));
+    const answerMedia = wantsAnswerMedia
+      ? await readAttachment('question-answer-media', 'photo', 'Фото ответа')
+      : undefined;
     const videoPauseAtMs = rawFormat === 'video' ? readVideoPauseAtMs(form, videoDurationMs) : undefined;
     const backgroundPhoto = rawBackground === 'photo'
       ? await readAttachment('question-background', 'photo', 'Фон вопроса')
@@ -111,6 +117,7 @@ export class QuestionParserService {
       format: rawFormat,
       text,
       media,
+      ...(answerMedia !== undefined && { answerMedia }),
       background: rawBackground,
       backgroundPhoto,
       answers: emptyAnswers,

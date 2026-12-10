@@ -226,7 +226,14 @@ export function RoundMedia({
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, [round.format]);
 
-  if (!round.media) return null;
+  const photoMedia =
+    round.format === 'photo' && revealed && round.answerMedia ? round.answerMedia : round.media;
+
+  useEffect(() => {
+    if (round.format === 'photo') setError('');
+  }, [round.format, photoMedia]);
+
+  if (!photoMedia) return null;
 
   return (
     <div id="round-media" className="round-media">
@@ -234,7 +241,7 @@ export function RoundMedia({
         <>
           <video
             ref={videoRef}
-            src={round.media}
+            src={photoMedia}
             muted={muted}
             controls={!paused}
             playsInline
@@ -354,10 +361,11 @@ export function RoundMedia({
         </>
       ) : (
         <img
-          alt="Фото к вопросу"
-          src={imageSource(round.media)}
+          alt={revealed && round.answerMedia ? 'Фото к ответу' : 'Фото к вопросу'}
+          src={imageSource(photoMedia)}
           fetchPriority="high"
           decoding="async"
+          onLoad={() => setError('')}
           onError={() => setError('Фото не загрузилось.')}
         />
       )}

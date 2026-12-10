@@ -29,6 +29,7 @@ function isEnoent(error: unknown): boolean {
 export function extractQuestionAttachments(question: PublicQuestion): string[] {
   const candidates: Array<string | null | undefined> = [
     question.media,
+    question.answerMedia,
     question.backgroundPhoto,
     question.openAnswer?.photo,
     ...question.answers.map(answer => answer.photo),
