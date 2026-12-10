@@ -49,6 +49,7 @@ test('open answers score text and let only players vote for photos before the or
     const form = new FormData();
     const entries: Record<string, string | File> = {
       format: 'text',
+      category: 'foundevs',
       question: `Вопрос — ${mode}`,
       author: 'Автор',
       'answer-mode': mode,

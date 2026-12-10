@@ -66,6 +66,7 @@ test('admin can list, view and delete questions, and media and mutations require
     const form = new FormData();
     form.set('author', 'Автор');
     form.set('format', 'photo');
+    form.set('category', 'foundevs');
     form.set('question', 'Что на фото?');
     form.set('question-media', new File([photo], 'question.jpg'));
     form.set('answer-mode', 'photo');

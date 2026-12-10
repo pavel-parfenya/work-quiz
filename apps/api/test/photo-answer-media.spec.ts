@@ -17,6 +17,7 @@ function buildPhotoQuestionForm(
 ): FormData {
   const form = new FormData();
   form.set('format', 'photo');
+  form.set('category', 'foundevs');
   form.set('question', options.text ?? 'Что скрыто на фото?');
   form.set('question-media', new Blob([questionPhoto], { type: 'image/png' }), 'question.png');
   if (options.separate) {

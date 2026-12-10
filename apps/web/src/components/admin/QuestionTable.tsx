@@ -1,9 +1,14 @@
 'use client';
 
 import { AlertDialog, Button, Card, Flex, Heading, Text } from '@radix-ui/themes';
-import { questionFormatLabels, type PublicQuestion } from '@work-quiz/shared';
+import {
+  defaultQuestionCategory,
+  questionFormatLabels,
+  type PublicQuestion,
+} from '@work-quiz/shared';
 import { useRef, useState } from 'react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { CategoryManager } from './CategoryManager';
 import { OrganizerCodeSetting } from './OrganizerCodeSetting';
 import { QuestionDate } from './QuestionDate';
 import { QuizActivation } from './QuizActivation';
@@ -56,12 +61,14 @@ export function QuestionTable({
       </div>
       <QuizActivation onSessionExpired={onSessionExpired} />
       <OrganizerCodeSetting onSessionExpired={onSessionExpired} />
+      <CategoryManager onSessionExpired={onSessionExpired} />
       <Card className="panel admin-table-panel">
         {questions.length ? (
           <table className="admin-questions" aria-label="Список вопросов">
             <thead>
               <tr>
                 <th scope="col">Вопрос</th>
+                <th scope="col">Категория</th>
                 <th scope="col">Формат</th>
                 <th scope="col" className="admin-metadata">
                   Автор
@@ -78,27 +85,33 @@ export function QuestionTable({
                   <th scope="row">
                     <a href={`/admin/questions/${question.id}`}>{adminQuestionTitle(question)}</a>
                   </th>
+                  <td>{question.category || defaultQuestionCategory}</td>
                   <td>{questionFormatLabels[question.format]}</td>
                   <td className="admin-metadata">{question.author || '—'}</td>
                   <td className="admin-metadata">
                     <QuestionDate submittedAt={question.submittedAt} />
                   </td>
                   <td>
-                    <Button
-                      type="button"
-                      size="1"
-                      variant="ghost"
-                      color="red"
-                      radius="large"
-                      aria-label={`Удалить вопрос «${adminQuestionTitle(question)}»`}
-                      onClick={event => {
-                        trigger.current = event.currentTarget;
-                        setError('');
-                        setSelected(question);
-                      }}
-                    >
-                      Удалить
-                    </Button>
+                    <Flex gap="2" justify="end" align="center" className="admin-row-actions">
+                      <Button asChild size="1" variant="soft" radius="large">
+                        <a href={`/admin/questions/${question.id}?edit=1`}>Редактировать</a>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="1"
+                        variant="ghost"
+                        color="red"
+                        radius="large"
+                        aria-label={`Удалить вопрос «${adminQuestionTitle(question)}»`}
+                        onClick={event => {
+                          trigger.current = event.currentTarget;
+                          setError('');
+                          setSelected(question);
+                        }}
+                      >
+                        Удалить
+                      </Button>
+                    </Flex>
                   </td>
                 </tr>
               ))}

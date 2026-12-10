@@ -1,7 +1,9 @@
 import {
+  defaultQuestionCategory,
   formatVideoTimestamp,
   isQuestionBackground,
   isQuestionFormat,
+  normalizeCategoryName,
   validateVideoPauseInput,
   type AnswerMode,
   type OpenAnswerType,
@@ -22,6 +24,7 @@ export interface AnswerDraft {
 
 export interface QuestionDraft {
   format: QuestionFormat;
+  category: string;
   text: string;
   media: File | null;
   separateAnswerMedia: boolean;
@@ -62,6 +65,7 @@ export function newAnswer(id: number | string): AnswerDraft {
 export function createInitialDraft(): QuestionDraft {
   return {
     format: 'text',
+    category: defaultQuestionCategory,
     text: '',
     media: null,
     separateAnswerMedia: false,
@@ -83,6 +87,7 @@ export async function savedQuestionDraft(
 ): Promise<QuestionDraft> {
   const {
     format,
+    category,
     text,
     media,
     answerMedia,
@@ -113,6 +118,7 @@ export async function savedQuestionDraft(
 
   return {
     format,
+    category: category ? normalizeCategoryName(category) || defaultQuestionCategory : defaultQuestionCategory,
     text,
     media: mediaFile,
     separateAnswerMedia: Boolean(answerMediaFile),
@@ -131,6 +137,7 @@ export async function savedQuestionDraft(
 export function questionFormData(draft: QuestionDraft, author: string): FormData {
   const {
     format,
+    category,
     text,
     media,
     separateAnswerMedia,
@@ -146,6 +153,7 @@ export function questionFormData(draft: QuestionDraft, author: string): FormData
   const data = new FormData();
   data.set('author', author);
   data.set('format', format);
+  data.set('category', normalizeCategoryName(category));
   data.set('question', text);
   data.set('background', background);
   if (format !== 'text' && media) data.set('question-media', media);

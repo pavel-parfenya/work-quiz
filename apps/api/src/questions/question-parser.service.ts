@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import {
+  defaultQuestionCategory,
   formats,
   isAnswerMode,
   isQuestionBackground,
   isQuestionFormat,
   maxAnswers,
+  maxCategoryLength,
   maxOpenAnswerLength,
+  normalizeCategoryName,
   validateVideoPauseInput,
   type MediaFormatKey,
   type QuestionAnswerOption,
@@ -20,6 +23,24 @@ function readTextField(form: FormData, name: string, maxLength: number): string 
     throw new QuizHttpError(`Сократите текст до ${maxLength} символов.`);
   }
   return value.trim();
+}
+
+function readCategoryField(form: FormData): string {
+  const raw = form.get('category');
+  if (typeof raw !== 'string') {
+    throw new QuizHttpError('Укажите категорию вопроса.');
+  }
+  const normalized = normalizeCategoryName(raw);
+  if (!normalized) {
+    throw new QuizHttpError('Укажите категорию вопроса.');
+  }
+  if (normalized.length > maxCategoryLength) {
+    throw new QuizHttpError(`Сократите название категории до ${maxCategoryLength} символов.`);
+  }
+  if (normalized.toLocaleLowerCase('ru') === defaultQuestionCategory.toLocaleLowerCase('ru')) {
+    return defaultQuestionCategory;
+  }
+  return normalized;
 }
 
 function readAnswerIds(form: FormData): string[] {
@@ -87,6 +108,7 @@ export class QuestionParserService {
     if (!isQuestionFormat(rawFormat)) {
       throw new QuizHttpError('Выберите формат вопроса.');
     }
+    const category = readCategoryField(form);
     const text = readTextField(form, 'question', 500);
     if (rawFormat === 'text' && !text) {
       throw new QuizHttpError('Напишите текст вопроса.');
@@ -115,6 +137,7 @@ export class QuestionParserService {
     const emptyAnswers: QuestionAnswerOption[] = [];
     const baseQuestion = {
       format: rawFormat,
+      category,
       text,
       media,
       ...(answerMedia !== undefined && { answerMedia }),

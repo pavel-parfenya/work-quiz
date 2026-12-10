@@ -18,6 +18,7 @@ const avatar = readFileSync(join(__dirname, 'fixtures/player-photo.jpg'));
 function questionForm(question: string): FormData {
   const form = new FormData();
   form.set('format', 'text');
+  form.set('category', 'foundevs');
   form.set('question', question);
   for (const [id, text] of [
     ['1', 'Мандарины'],

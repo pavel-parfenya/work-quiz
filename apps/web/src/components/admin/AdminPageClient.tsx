@@ -21,9 +21,10 @@ type AdminScreenState =
 
 export interface AdminPageClientProps {
   questionId?: string;
+  initialEdit?: boolean;
 }
 
-export function AdminPageClient({ questionId }: AdminPageClientProps) {
+export function AdminPageClient({ questionId, initialEdit = false }: AdminPageClientProps) {
   useViewportWatcher('admin-page', false);
   const [screen, setScreen] = useState<AdminScreenState>({ kind: 'loading' });
   const [logoutError, setLogoutError] = useState('');
@@ -142,7 +143,14 @@ export function AdminPageClient({ questionId }: AdminPageClientProps) {
             <ErrorMessage>{screen.message}</ErrorMessage>
           </>
         )}
-        {screen.kind === 'detail' && <QuestionDetail question={screen.question} />}
+        {screen.kind === 'detail' && (
+          <QuestionDetail
+            question={screen.question}
+            initialEdit={initialEdit}
+            onReload={load}
+            onSessionExpired={onSessionExpired}
+          />
+        )}
         {screen.kind === 'list' && (
           <QuestionTable
             questions={screen.questions}

@@ -4,6 +4,7 @@ import { Checkbox, SegmentedControl, Text, TextArea, TextField } from '@radix-ui
 import { formatVideoTimestamp, isQuestionFormat } from '@work-quiz/shared';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import type { QuestionDraft } from '@/lib/question-draft';
+import { CategoryField } from './CategoryField';
 import { EditorSelect } from './EditorSelect';
 import {
   BACKGROUND_OPTIONS,
@@ -14,6 +15,7 @@ import { UploadField } from './UploadField';
 
 export interface QuestionPromptSectionProps {
   draft: QuestionDraft;
+  categories: readonly string[];
   mobile: boolean;
   hidden: boolean;
   errorFor: (id: string) => string;
@@ -22,6 +24,7 @@ export interface QuestionPromptSectionProps {
 
 export function QuestionPromptSection({
   draft,
+  categories,
   mobile,
   hidden,
   errorFor,
@@ -29,6 +32,7 @@ export function QuestionPromptSection({
 }: QuestionPromptSectionProps) {
   const {
     format,
+    category,
     text,
     media,
     separateAnswerMedia,
@@ -71,6 +75,13 @@ export function QuestionPromptSection({
             ))}
           </SegmentedControl.Root>
         </fieldset>
+        <CategoryField
+          value={category}
+          categories={categories}
+          mobile={mobile}
+          error={errorFor('question-category')}
+          onChange={nextCategory => onUpdate({ category: nextCategory })}
+        />
         <div className="question-field">
           <Text as="label" size="2" weight="medium" htmlFor="question">
             {hasMedia ? 'Подпись к вопросу (необязательно)' : 'Текст вопроса'}

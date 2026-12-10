@@ -54,6 +54,13 @@ export const maxUploadBytes = 25 * 1024 ** 2;
 export const maxAnswers = 6;
 export const maxOpenAnswerLength = 160;
 export const maxAuthorNameLength = 120;
+export const defaultQuestionCategory = 'foundevs';
+export const maxCategoryLength = 60;
+
+export function normalizeCategoryName(value: string): string {
+  return value.normalize().trim().replace(/\s+/gu, ' ');
+}
+
 export const questionBackgrounds: readonly QuestionBackground[] = ['grid', 'lilac', 'graphite', 'photo'];
 export const questionFormatsList: readonly QuestionFormat[] = ['text', 'photo', 'video'];
 export const answerModesList: readonly AnswerMode[] = ['choices', 'text', 'photo'];

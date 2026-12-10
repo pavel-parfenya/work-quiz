@@ -16,6 +16,7 @@ export interface PublicQuestion {
   id: string;
   submittedAt: string;
   author?: string;
+  category?: string;
   format: QuestionFormat;
   text: string;
   media: string | null;
@@ -31,12 +32,21 @@ export interface PublicQuestion {
 export interface AuthorQuestionSummary {
   id: string;
   text: string;
+  category?: string;
   format: QuestionFormat;
   submittedAt: string;
 }
 
 export interface AdminQuestionSummary extends AuthorQuestionSummary {
   author?: string;
+}
+
+export interface CategoriesResponse {
+  categories: string[];
+}
+
+export interface AdminCategoryCreateResponse extends CategoriesResponse {
+  category: string;
 }
 
 export interface QuestionCollectionStatus {

@@ -1,7 +1,12 @@
 'use client';
 
 import { Button, Card, Dialog, Flex, Heading, Text, VisuallyHidden } from '@radix-ui/themes';
-import { maxUploadBytes, validateVideoPauseInput } from '@work-quiz/shared';
+import {
+  maxCategoryLength,
+  maxUploadBytes,
+  normalizeCategoryName,
+  validateVideoPauseInput,
+} from '@work-quiz/shared';
 import { useCallback, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { newAnswer, questionFormData, type QuestionDraft } from '@/lib/question-draft';
@@ -19,9 +24,11 @@ interface PreviewState {
 
 export interface QuestionEditorProps {
   author: string;
+  categories: readonly string[];
   mobile: boolean;
   hidden: boolean;
   questionId?: string;
+  mode?: 'author' | 'admin';
   draft: QuestionDraft;
   setDraft: (updater: (current: QuestionDraft) => QuestionDraft) => void;
   onShowQuestions: () => void;
@@ -34,9 +41,11 @@ export interface QuestionEditorProps {
 
 export function QuestionEditor({
   author,
+  categories,
   mobile,
   hidden,
   questionId,
+  mode = 'author',
   draft,
   setDraft,
   onShowQuestions,
@@ -57,6 +66,7 @@ export function QuestionEditor({
 
   const {
     format,
+    category,
     text,
     media,
     separateAnswerMedia,
@@ -112,6 +122,11 @@ export function QuestionEditor({
   }
 
   function validateQuestion(): boolean {
+    const normalizedCategory = normalizeCategoryName(category);
+    if (!normalizedCategory) return missing('question-category', 'Укажи категорию вопроса.');
+    if (normalizedCategory.length > maxCategoryLength) {
+      return missing('question-category', `Сократи название категории до ${maxCategoryLength} символов.`);
+    }
     if (!hasMedia && !text.trim()) return missing('question', 'Напиши текст вопроса.');
     if (hasMedia && !media) {
       return missing(
@@ -182,7 +197,12 @@ export function QuestionEditor({
     setSending(true);
     setError('');
     try {
-      const path = questionId ? `/api/questions/${questionId}` : '/api/questions';
+      const path =
+        mode === 'admin'
+          ? `/admin/api/questions/${questionId}`
+          : questionId
+            ? `/api/questions/${questionId}`
+            : '/api/questions';
       const response = await fetch(path, { method: questionId ? 'PUT' : 'POST', body: data });
       const result: unknown = await response.json().catch(() => null);
       if (response.status === 409 && !questionId) {
@@ -249,10 +269,10 @@ export function QuestionEditor({
           </Heading>
           <div className="question-author">
             <Text size="2" color="gray">
-              Автор — <strong>{author}</strong>
+              Автор — <strong>{author || 'Не указан'}</strong>
             </Text>
             <Flex wrap="wrap" gap="2" className="question-author-actions">
-              {!questionId && (
+              {mode === 'author' && !questionId && (
                 <Button
                   type="button"
                   size="1"
@@ -297,6 +317,7 @@ export function QuestionEditor({
           <div className="form-content" role="region" aria-label="Поля вопроса" tabIndex={mobile ? undefined : 0}>
             <QuestionPromptSection
               draft={draft}
+              categories={categories}
               mobile={mobile}
               hidden={mobile && !onQuestion}
               errorFor={errorFor}

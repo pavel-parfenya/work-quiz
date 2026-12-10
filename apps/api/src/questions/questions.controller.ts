@@ -20,6 +20,7 @@ import { assertAttachmentFilename, assertUuidParam } from '../common/utils/valid
 import { GameAssetsService } from '../game/game-assets.service';
 import { GameService } from '../game/game.service';
 import { MediaService } from '../media/media.service';
+import { CategoriesRepository } from './categories.repository';
 import { QuestionParserService } from './question-parser.service';
 import { extractQuestionAttachments, QuestionsRepository } from './questions.repository';
 
@@ -34,6 +35,7 @@ export class QuestionsController {
     private readonly gameService: GameService,
     private readonly gameAssets: GameAssetsService,
     private readonly questionsRepository: QuestionsRepository,
+    private readonly categoriesRepository: CategoriesRepository,
     private readonly parser: QuestionParserService,
     private readonly mediaService: MediaService,
   ) {}
@@ -41,10 +43,11 @@ export class QuestionsController {
   @Get()
   async listOwnQuestions(@CurrentAuthor() author: AuthenticatedAuthor): Promise<AuthorQuestionSummary[]> {
     const questions = await this.gameAssets.listQuestions(author.ownerKey);
-    return questions.toReversed().map(({ id, text, format, submittedAt }) => ({
+    return questions.toReversed().map(({ id, text, format, category, submittedAt }) => ({
       id,
       text,
       format,
+      category,
       submittedAt,
     }));
   }
@@ -100,9 +103,14 @@ export class QuestionsController {
       throw new QuizHttpError(AUTHOR_SIGN_IN_ERROR, 401);
     }
     const submission = await this.parser.parseQuestionForm(form);
-    const id = await this.gameAssets.collect(() =>
-      this.questionsRepository.saveQuestion(submission, author.name, author.ownerKey),
-    );
+    const id = await this.gameAssets.collect(async () => {
+      const category = await this.categoriesRepository.ensureCategory(submission.question.category);
+      return this.questionsRepository.saveQuestion(
+        { ...submission, question: { ...submission.question, category } },
+        author.name,
+        author.ownerKey,
+      );
+    });
     return { id };
   }
 
@@ -118,9 +126,13 @@ export class QuestionsController {
       throw new QuizHttpError(AUTHOR_SIGN_IN_ERROR, 401);
     }
     const submission = await this.parser.parseQuestionForm(form, `-${randomUUID()}`);
-    await this.gameAssets.updateQuestion(validId, author.ownerKey, previous =>
-      this.questionsRepository.updateQuestion(previous, submission),
-    );
+    await this.gameAssets.updateQuestion(validId, author.ownerKey, async previous => {
+      const category = await this.categoriesRepository.ensureCategory(submission.question.category);
+      await this.questionsRepository.updateQuestion(previous, {
+        ...submission,
+        question: { ...submission.question, category },
+      });
+    });
     return { id: validId };
   }
 

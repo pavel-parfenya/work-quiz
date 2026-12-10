@@ -4,6 +4,7 @@ import { Button, Card, Text } from '@radix-ui/themes';
 import type { AuthorSessionResponse, QuestionCollectionStatus } from '@work-quiz/shared';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Header } from '@/components/common/Header';
+import { useCategories } from '@/hooks/use-categories';
 import { useEditorViewport } from '@/hooks/use-editor-viewport';
 import { useViewportWatcher } from '@/hooks/use-viewport-watcher';
 import { parseJsonResponse } from '@/lib/api-client';
@@ -21,6 +22,7 @@ interface EditingQuestion {
 export function QuestionFormPage() {
   useViewportWatcher('question-form-page', true);
   const mobile = useEditorViewport();
+  const { categories, refresh: refreshCategories } = useCategories();
   const [author, setAuthor] = useState<string | null | undefined>(undefined);
   const [changingAuthor, setChangingAuthor] = useState(false);
   const [active, setActive] = useState(false);
@@ -98,6 +100,7 @@ export function QuestionFormPage() {
   }
 
   function saveQuestion(): void {
+    refreshCategories();
     if (editing) {
       showQuestions();
       setNotice('Изменения сохранены.');
@@ -216,6 +219,7 @@ export function QuestionFormPage() {
             ) : (
               <QuestionEditor
                 author={author}
+                categories={categories}
                 mobile={mobile}
                 hidden={showLogin}
                 questionId={editingId}

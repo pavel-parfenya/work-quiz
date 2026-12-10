@@ -53,6 +53,7 @@ test('only an admin opens the game, and hiding it freezes a round across restart
   for (const [key, value] of Object.entries({
     author: 'Автор',
     format: 'text',
+    category: 'foundevs',
     question: 'Вопрос в закрытом лобби',
     'answer-mode': 'text',
     'reference-text': 'Ответ',

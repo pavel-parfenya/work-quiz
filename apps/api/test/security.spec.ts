@@ -54,6 +54,7 @@ test('security controls enforce auth guards, rate limits, DTO validation, IDOR i
   const form = new FormData();
   form.set('author', 'Автор А');
   form.set('format', 'photo');
+  form.set('category', 'foundevs');
   form.set('question', 'Приватный вопрос А');
   form.set('question-media', new File([samplePhoto], 'q.jpg'));
   form.set('answer-mode', 'text');
@@ -81,6 +82,7 @@ test('security controls enforce auth guards, rate limits, DTO validation, IDOR i
   const editByB = new FormData();
   editByB.set('author', 'Автор Б');
   editByB.set('format', 'text');
+  editByB.set('category', 'foundevs');
   editByB.set('question', 'Попытка перезаписи');
   editByB.set('answer-mode', 'text');
   editByB.set('reference-text', 'Взлом');
@@ -246,6 +248,7 @@ test('question creation enforces max 8 questions per minute per author without b
     const form = new FormData();
     form.set('author', author);
     form.set('format', 'text');
+    form.set('category', 'foundevs');
     form.set('question', `Вопрос #${index} от ${author}`);
     form.set('answer-mode', 'text');
     form.set('reference-text', `Ответ ${index}`);

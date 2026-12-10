@@ -72,7 +72,7 @@ export class GameAssetsService {
 
   updateQuestion(
     id: string,
-    ownerKey: string,
+    ownerKey: string | undefined,
     update: (previous: StoredQuestion) => Promise<void>,
   ): Promise<void> {
     return this.store.run(async game => {

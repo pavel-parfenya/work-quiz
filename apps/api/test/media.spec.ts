@@ -53,6 +53,7 @@ async function buildQuickTimeMovFixture(): Promise<Buffer> {
 function mediaQuestion(format: 'photo' | 'video', bytes: Buffer, answerPhoto: Buffer): FormData {
   const form = new FormData();
   form.set('format', format);
+  form.set('category', 'foundevs');
   const extension = format === 'photo' ? 'png' : 'mp4';
   const type = format === 'photo' ? 'image/png' : 'video/mp4';
   form.set('question-media', new Blob([bytes], { type }), `question.${extension}`);
@@ -358,6 +359,7 @@ test('QuickTime MOV videos from iPhone are accepted and served with valid metada
   const form = new FormData();
   form.set('author', author);
   form.set('format', 'video');
+  form.set('category', 'foundevs');
   form.set('question-media', new Blob([movBytes], { type: 'video/quicktime' }), 'IMG_0001.MOV');
   form.append('answer', '1');
   form.append('answer', '2');

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { previewDraft, questionFormData, savedQuestionDraft } from '../src/lib/question-draft';
+import {
+  createInitialDraft,
+  previewDraft,
+  questionFormData,
+  savedQuestionDraft,
+} from '../src/lib/question-draft';
 
 test('a React draft submits active attachments and previews answers in display order', () => {
   const video = new File(['video'], 'question.mp4', { type: 'video/mp4' });
@@ -8,6 +13,7 @@ test('a React draft submits active attachments and previews answers in display o
   const data = questionFormData(
     {
       format: 'video',
+      category: '  Кино  и   мемы ',
       text: ' Что происходит? ',
       media: video,
       separateAnswerMedia: false,
@@ -27,6 +33,7 @@ test('a React draft submits active attachments and previews answers in display o
     'Автор вопроса',
   );
 
+  assert.equal(data.get('category'), 'Кино и мемы');
   assert.deepEqual(data.getAll('answer'), ['2', '5']);
   assert.deepEqual(data.getAll('correct'), ['2', '5']);
   assert.equal(data.get('video-pause-at'), '00:02');
@@ -51,13 +58,18 @@ test('a React draft submits active attachments and previews answers in display o
   });
 });
 
-test('editing a saved question keeps its attachments, answer order, video pause time and correct answers', async () => {
+test('initial draft uses foundevs category by default', () => {
+  assert.equal(createInitialDraft().category, 'foundevs');
+});
+
+test('editing a saved question keeps its attachments, category, answer order, video pause time and correct answers', async () => {
   const loadFile = async (name: string): Promise<File> => new File([name], name);
   const draft = await savedQuestionDraft(
     {
       id: 'q1',
       submittedAt: '2026-01-01T00:00:00.000Z',
       format: 'video',
+      category: 'Корпоратив',
       text: 'Что на видео?',
       media: 'question-media.mp4',
       videoDurationMs: 2600,
@@ -75,6 +87,8 @@ test('editing a saved question keeps its attachments, answer order, video pause 
   const questionMedia = form.get('question-media');
   const backgroundMedia = form.get('question-background');
   const answerPhoto = form.get('answer-photo-1');
+  assert.equal(draft.category, 'Корпоратив');
+  assert.equal(form.get('category'), 'Корпоратив');
   assert.equal(draft.videoDurationMs, 2600);
   assert.equal(draft.videoPauseAt, '00:02');
   assert.equal(form.get('video-pause-at'), '00:02');
@@ -102,6 +116,8 @@ test('editing a saved question keeps its attachments, answer order, video pause 
   );
   const openForm = questionFormData(open, 'Автор');
   const referencePhoto = openForm.get('reference-photo');
+  assert.equal(open.category, 'foundevs');
+  assert.equal(openForm.get('category'), 'foundevs');
   assert.equal(open.videoPauseAt, '');
   assert.equal(openForm.has('video-pause-at'), false);
   assert.equal(openForm.get('background'), 'grid');
@@ -118,6 +134,7 @@ test('photo question draft serializes, previews and reloads separate answer phot
   const withSeparate = questionFormData(
     {
       format: 'photo',
+      category: 'foundevs',
       text: 'Угадай кадр',
       media: questionPhoto,
       separateAnswerMedia: true,
@@ -146,6 +163,7 @@ test('photo question draft serializes, previews and reloads separate answer phot
   const withoutSeparate = questionFormData(
     {
       format: 'photo',
+      category: 'foundevs',
       text: 'Угадай кадр',
       media: questionPhoto,
       separateAnswerMedia: false,

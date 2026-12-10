@@ -235,6 +235,9 @@ body.question-form-page:has(.landing-page) {
 .format-choices .rt-SegmentedControlItem { cursor: pointer; }
 .format-choices .rt-SegmentedControlItem[data-state="on"] { color: var(--violet-12); }
 
+.category-field { display: grid; gap: 6px; margin-top: 10px; }
+.category-field-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.category-field .rt-TextFieldInput { font-size: 16px; }
 .question-field { margin-top: 10px; }
 .question-field .rt-TextAreaRoot { margin-top: 6px; min-height: 0; }
 .question-field .rt-TextAreaInput {

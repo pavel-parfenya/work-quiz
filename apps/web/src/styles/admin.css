@@ -24,8 +24,11 @@ body.admin-page {
   color: var(--green-11);
 }
 .admin-activation.rt-Card,
-.admin-organizer-code.rt-Card { padding: 12px clamp(14px, 2vw, 24px); }
-.admin-organizer-code.rt-Card { display: grid; gap: 10px; }
+.admin-organizer-code.rt-Card,
+.admin-categories.rt-Card { padding: 12px clamp(14px, 2vw, 24px); }
+.admin-organizer-code.rt-Card,
+.admin-categories.rt-Card { display: grid; gap: 10px; }
+.admin-category-list { padding-top: 2px; }
 .admin-activation-control {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -74,14 +77,15 @@ body.admin-page {
 .admin-questions thead { border-bottom: 1px solid var(--line); background: var(--surface-raised); color: var(--muted); }
 .admin-questions tbody tr + tr { border-top: 1px solid var(--line); }
 .admin-questions tbody tr:is(:hover, :focus-within) { background: var(--violet-a3); }
-.admin-questions tbody th { width: 52%; font-weight: 600; overflow-wrap: anywhere; }
-.admin-questions tbody td:nth-child(3) { min-width: 100px; overflow-wrap: anywhere; }
+.admin-questions tbody th { width: 42%; font-weight: 600; overflow-wrap: anywhere; }
+.admin-questions tbody td:nth-child(4) { min-width: 100px; overflow-wrap: anywhere; }
 .admin-questions time { white-space: normal; }
-.admin-questions a, .admin-back { color: var(--accent); text-underline-offset: .2em; }
-.admin-questions a { display: block; padding-block: 4px; }
-.admin-questions a:hover, .admin-back:hover { color: var(--ink); }
+.admin-questions th a, .admin-back { color: var(--accent); text-underline-offset: .2em; }
+.admin-questions th a { display: block; padding-block: 4px; }
+.admin-questions th a:hover, .admin-back:hover { color: var(--ink); }
 .admin-questions :is(th, td):last-child { text-align: end; }
 .admin-questions :is(th, .rt-Button):last-child { white-space: nowrap; }
+.admin-row-actions { flex-wrap: nowrap; }
 .admin-empty { padding: 22px; color: var(--muted); }
 .admin-delete, .admin-reset { max-width: min(94vw, 420px); }
 .admin-delete .rt-AlertDialogDescription { max-height: 35svh; overflow: auto; overflow-wrap: anywhere; }
@@ -92,6 +96,18 @@ body.admin-page {
   gap: 18px;
   width: min(100%, 850px);
 }
+.admin-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  width: 100%;
+}
+.admin-detail-header h1 { flex: 1 1 260px; margin: 0; }
+.admin-editor { width: min(100%, 720px); }
+.admin-editor .question-editor { max-height: none; }
+.admin-editor .form-content { overflow-y: visible; }
 .admin-detail :is(h1, .admin-answer) { overflow-wrap: anywhere; white-space: pre-wrap; }
 .admin-question-meta { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 0; }
 .admin-question-meta dt { color: var(--muted); font-size: .8125rem; }
@@ -112,6 +128,7 @@ body.admin-page {
   .admin-organizer-code-input { width: 100%; }
   .admin-questions :is(th, td) { padding: 8px; }
   .admin-questions .admin-metadata { display: none; }
-  .admin-questions a { display: flex; align-items: center; min-height: 44px; }
+  .admin-questions th a { display: flex; align-items: center; min-height: 44px; }
   .admin-questions .rt-Button { min-height: 44px; margin: 0; }
+  .admin-row-actions { flex-wrap: wrap; }
 }

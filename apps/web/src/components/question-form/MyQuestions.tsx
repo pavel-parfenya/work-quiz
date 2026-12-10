@@ -1,7 +1,11 @@
 'use client';
 
 import { AlertDialog, Button, Card, Flex, Heading, Text } from '@radix-ui/themes';
-import { questionFormatLabels, type PublicQuestion } from '@work-quiz/shared';
+import {
+  defaultQuestionCategory,
+  questionFormatLabels,
+  type PublicQuestion,
+} from '@work-quiz/shared';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { ApiError, parseJsonResponse, questionsRequest } from '@/lib/api-client';
@@ -130,7 +134,8 @@ export function MyQuestions({ onBack, onEdit, onSignIn, notice }: MyQuestionsPro
                   {questionTitle(question)}
                 </Text>
                 <Text as="div" size="2" color="gray">
-                  {questionFormatLabels[question.format]}
+                  {questionFormatLabels[question.format]} ·{' '}
+                  {question.category || defaultQuestionCategory}
                 </Text>
                 <Flex gap="2" wrap="wrap" className="question-library-actions">
                   <Button

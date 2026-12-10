@@ -1,9 +1,13 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Dirent } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { PublicQuestion } from '@work-quiz/shared';
+import {
+  defaultQuestionCategory,
+  normalizeCategoryName,
+  type PublicQuestion,
+} from '@work-quiz/shared';
 import { QUIZ_CONFIG, type QuizConfig } from '../config/quiz-config';
 import { QuizHttpError } from '../common/http-error';
 import { assertSafePathInside, isSafeAttachmentFilename, isUuid } from '../common/utils/validation.util';
@@ -47,11 +51,20 @@ function isStoredQuestion(value: unknown): value is StoredQuestion {
   return 'id' in value && typeof value.id === 'string' && 'answers' in value && Array.isArray(value.answers);
 }
 
+function resolveCategory(value: unknown): string {
+  if (typeof value !== 'string') return defaultQuestionCategory;
+  return normalizeCategoryName(value) || defaultQuestionCategory;
+}
+
 @Injectable()
-export class QuestionsRepository {
+export class QuestionsRepository implements OnModuleInit {
   private readonly logger = new Logger(QuestionsRepository.name);
 
   constructor(@Inject(QUIZ_CONFIG) private readonly config: QuizConfig) {}
+
+  async onModuleInit(): Promise<void> {
+    await this.backfillMissingCategories();
+  }
 
   private get dataDirectory(): string {
     return this.config.dataDirectory;
@@ -59,6 +72,38 @@ export class QuestionsRepository {
 
   attachmentPath(questionId: string, filename: string): string {
     return assertSafePathInside(this.dataDirectory, questionId, filename);
+  }
+
+  private async backfillMissingCategories(): Promise<void> {
+    for (const entry of await this.questionDirectories()) {
+      const directory = assertSafePathInside(this.dataDirectory, entry.name);
+      const questionPath = join(directory, 'question.json');
+      const contents = await readFile(questionPath, 'utf8').catch(error => {
+        if (isEnoent(error)) return null;
+        this.logger.warn(`Failed to read ${entry.name}/question.json for category migration: ${String(error)}`);
+        return null;
+      });
+      if (contents === null) continue;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(contents);
+      } catch (error) {
+        this.logger.warn(`Skipping invalid JSON in ${entry.name}/question.json: ${String(error)}`);
+        continue;
+      }
+      if (!isStoredQuestion(parsed)) continue;
+      const existingCategory = typeof parsed.category === 'string' ? normalizeCategoryName(parsed.category) : '';
+      if (existingCategory) continue;
+      const pending = join(directory, `.question-${randomUUID()}.json`);
+      try {
+        const updated: StoredQuestion = { ...parsed, category: defaultQuestionCategory };
+        await writeFile(pending, JSON.stringify(updated, null, 2));
+        await rename(pending, questionPath);
+      } catch (error) {
+        await rm(pending, { force: true }).catch(() => undefined);
+        this.logger.warn(`Failed to backfill category for question ${entry.name}: ${String(error)}`);
+      }
+    }
   }
 
   async readQuestion(id: string): Promise<StoredQuestion | null> {
@@ -70,7 +115,8 @@ export class QuestionsRepository {
     });
     if (contents === null) return null;
     const parsed: unknown = JSON.parse(contents);
-    return isStoredQuestion(parsed) ? parsed : null;
+    if (!isStoredQuestion(parsed)) return null;
+    return { ...parsed, category: resolveCategory(parsed.category) };
   }
 
   private async questionDirectories(): Promise<Dirent[]> {

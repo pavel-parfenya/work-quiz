@@ -1,9 +1,10 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import type { QuestionCollectionStatus } from '@work-quiz/shared';
+import type { CategoriesResponse, QuestionCollectionStatus } from '@work-quiz/shared';
 import { AuthorAuthService } from '../auth/author-auth.service';
 import { Public, RateLimit } from '../common/decorators/auth.decorators';
 import { GameService } from '../game/game.service';
+import { CategoriesRepository } from './categories.repository';
 import { AuthorLoginDto } from './dto/author-login.dto';
 
 @Controller('api')
@@ -11,6 +12,7 @@ export class AuthorController {
   constructor(
     private readonly authorAuth: AuthorAuthService,
     private readonly gameService: GameService,
+    private readonly categoriesRepository: CategoriesRepository,
   ) {}
 
   @Public()
@@ -18,6 +20,13 @@ export class AuthorController {
   async getCollectionStatus(): Promise<QuestionCollectionStatus> {
     const { active, open } = await this.gameService.availability();
     return { active, open };
+  }
+
+  @Public()
+  @Get('question-categories')
+  async listCategories(): Promise<CategoriesResponse> {
+    const categories = await this.categoriesRepository.listCategories();
+    return { categories };
   }
 
   @Public()

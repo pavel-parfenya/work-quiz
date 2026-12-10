@@ -14,6 +14,7 @@ const png = Buffer.from(
 function questionForm(format = 'text'): FormData {
   const form = new FormData();
   form.set('format', format);
+  form.set('category', 'foundevs');
   form.set('question', 'Кто отправил оливье в прод?');
   for (const [id, value] of [
     ['1', 'Дежурный'],

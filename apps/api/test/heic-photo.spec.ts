@@ -100,6 +100,7 @@ test('API converts HEIC photos via /api/media/convert-heic and normalizes HEIC q
   const form = new FormData();
   form.set('author', 'Автор HEIC');
   form.set('format', 'photo');
+  form.set('category', 'foundevs');
   form.set('question', 'Фото с айфона');
   form.set('question-media', new Blob([new Uint8Array(heicBytes)], { type: 'image/heic' }), 'IMG_001.HEIC');
   form.append('answer', '1');
